@@ -68,7 +68,7 @@ export function validate(lib, DMC) {
         errs.push(`${tag}: backstitch #${i} invalid ${JSON.stringify(b)}`);
     });
     (d.knots || []).forEach((k, i) => {
-      if (k.length !== 3 || !DMC.byId[k[2]] || k[0] < 0 || k[0] > w || k[1] < 0 || k[1] > d.height)
+      if (k.length < 3 || k.length > 4 || (k.length === 4 && !['french', 'bead'].includes(k[3])) || !DMC.byId[k[2]] || k[0] < 0 || k[0] > w || k[1] < 0 || k[1] > d.height)
         errs.push(`${tag}: knot #${i} invalid ${JSON.stringify(k)}`);
     });
   }

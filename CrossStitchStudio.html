@@ -52,6 +52,7 @@ select.input { padding-right: 4px; }
 .check.sm { font-size: 13px; margin: 0; }
 .check input { accent-color: var(--accent); }
 .hint { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.sel-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .row2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
 .field > .input { width: 100%; }
 .spacer { flex: 1; }
@@ -147,7 +148,7 @@ select.input { padding-right: 4px; }
 .d-status b { color: var(--ink); font-weight: 600; }
 .d-side { width: 300px; flex: none; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; overflow: auto; }
 .panel { padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.panel.grow { flex: 1; display: flex; flex-direction: column; min-height: 200px; }
+.panel.grow { flex: 1 0 auto; display: flex; flex-direction: column; min-height: 200px; }
 .panel-h { font-weight: 700; font-size: 13.5px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
 .thread-list { flex: 1; overflow: auto; margin: 0 -6px; min-height: 80px; }
 .thread { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
@@ -391,6 +392,18 @@ select.input { padding-right: 4px; }
         </div>
         <div class="hint">Click on the chart to place the words.</div>
       </div>
+      <div class="panel" id="d-selpanel" hidden>
+        <div class="panel-h">Selection</div>
+        <div class="sel-btns">
+          <button class="btn sm" data-sel="copy" title="Copy (Ctrl+C)">Copy</button>
+          <button class="btn sm" data-sel="cut" title="Cut (Ctrl+X)">Cut</button>
+          <button class="btn sm" data-sel="paste" title="Paste (Ctrl+V)">Paste</button>
+          <button class="btn sm" data-sel="delete" title="Clear the selected area (Delete)">Clear</button>
+          <button class="btn sm" data-sel="flip-h" title="Flip left / right (F)">Flip &harr;</button>
+          <button class="btn sm" data-sel="flip-v" title="Flip top / bottom (Shift+F)">Flip &varr;</button>
+        </div>
+        <div class="hint">Drag on the chart to select an area, and drag inside it to move it. Paste follows the mouse: click to place it. Flip works on the selection, or on a paste before you place it.</div>
+      </div>
     </aside>
   </main>
 
@@ -410,7 +423,7 @@ select.input { padding-right: 4px; }
         <label class="field">Crop <select id="ph-crop" class="input"><option value="none">Whole picture</option><option value="square">Square (center)</option></select></label>
         <label class="field">Width in stitches <span class="val" id="ph-w-val"></span><input type="range" id="ph-w" min="20" max="250" value="80"></label>
         <label class="check sm"><input type="checkbox" id="ph-autofit" checked> Fit the hoop automatically</label>
-        <label class="field">Number of colors <span class="val" id="ph-k-val"></span><input type="range" id="ph-k" min="2" max="60" value="16"></label>
+        <label class="field">Number of colors <span class="val" id="ph-k-val"></span><input type="range" id="ph-k" min="2" max="80" value="16"></label>
         <label class="field">Brightness <span class="val" id="ph-b-val"></span><input type="range" id="ph-b" min="-40" max="40" value="0"></label>
         <label class="field">Contrast <span class="val" id="ph-c-val"></span><input type="range" id="ph-c" min="-40" max="60" value="0"></label>
         <label class="field">Color boost <span class="val" id="ph-s-val"></span><input type="range" id="ph-s" min="-50" max="80" value="10"></label>
@@ -20498,19 +20511,22 @@ window.CS = window.CS || {};
       if (cut) this.deleteSelection();
     }
     deleteSelection() {
-      const s = this.selection; if (!s) return;
+      if (!this.selection) return;
       this.snapshot();
-      const p = this.pattern;
+      this._clearSelection();
+      this.changed();
+    }
+    _clearSelection() {
+      const s = this.selection, p = this.pattern;
       for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) p.clearCell(x, y);
       const inSel = (x, y) => x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
       p.lines = p.lines.filter(l => !(inSel(l.x1, l.y1) && inSel(l.x2, l.y2)));
       p.knots = p.knots.filter(k => !inSel(k.x, k.y));
-      this.changed();
     }
     startPaste() { if (!this.clip) return; this.pasting = true; this.setTool('select', true); this.redraw(); }
-    stampClip(ax, ay) {
+    stampClip(ax, ay, noSnapshot) {
       const c = this.clip, p = this.pattern; if (!c) return;
-      this.snapshot();
+      if (!noSnapshot) this.snapshot();
       const map = [0]; c.palette.forEach(e => map.push(p.addColor(e.dmc, e)));
       c.cells.forEach(([x, y, f, part]) => {
         const gx = ax + x, gy = ay + y; if (!p.inside(gx, gy)) return;
@@ -20533,6 +20549,19 @@ window.CS = window.CS || {};
       c.lines.forEach(l => { if (kind === 'h') { l.x1 = c.w - l.x1; l.x2 = c.w - l.x2; } else { l.y1 = c.h - l.y1; l.y2 = c.h - l.y2; } });
       c.knots.forEach(k => { if (kind === 'h') k.x = c.w - k.x; else k.y = c.h - k.y; });
       this.redraw();
+    }
+    // Flip the floating paste, or the selected area in place (one undo step). kind: 'h' left/right, 'v' top/bottom.
+    flipSelection(kind) {
+      if (this.pasting) { this.flipClip(kind); return true; }
+      const s = this.selection; if (!s) return false;
+      const saved = this.clip;
+      this.copySelection(false);
+      this.flipClip(kind);
+      this.snapshot();
+      this._clearSelection();
+      this.stampClip(s.x, s.y, true);
+      this.clip = saved;
+      return true;
     }
 
     /* ---------- text ---------- */
@@ -20576,6 +20605,7 @@ window.CS = window.CS || {};
       else if (mod && e.key.toLowerCase() === 'v') { e.preventDefault(); this.startPaste(); }
       else if (e.key === 'Delete' || e.key === 'Backspace') { if (this.selection) { e.preventDefault(); this.deleteSelection(); } }
       else if (e.key === 'Escape') { this.chain = null; this.pasting = false; this.selection = null; this.redraw(); }
+      else if (!mod && !e.altKey && e.key.toLowerCase() === 'f' && (this.selection || this.pasting)) { e.preventDefault(); this.flipSelection(e.shiftKey ? 'v' : 'h'); }
       else if (e.key === '+' || e.key === '=') this.zoomAt(1.25);
       else if (e.key === '-') this.zoomAt(0.8);
       else this.emit('key', e);
@@ -21895,12 +21925,12 @@ window.CS = window.CS || {};
       const box = $('#detail-scroll'); box.innerHTML = ''; box.appendChild(c);
       $('#detail-hint').hidden = !(symbols && s < 8);
       // key: the symbol, DMC number and name for every thread in the chart
-      const st2 = pat.stats().filter(e => e.total || e.lines || e.knots);
+      const st2 = pat.stats().filter(e => e.total || e.lines || e.knots || e.beads);
       $('#detail-key').innerHTML = `<div class="sym-key-h">Symbol key</div>` + st2.map(e => {
         const hex = pat.colorHex(e.ci);
         const bg = mode === 'symbol' ? '#FFF' : hex, fg = mode === 'symbol' ? '#000' : (CS.Color.luminance(hex) > 0.55 ? '#000' : '#FFF');
         const sym = mode === 'color' || mode === 'realistic' ? '' : esc(CS.symbolFor(e.ci));
-        const what = e.total ? e.total.toLocaleString() + ' st' : e.lines ? 'backstitch' : 'knots';
+        const what = e.total ? e.total.toLocaleString() + ' st' : e.lines ? 'backstitch' : e.knots ? 'knots' : 'beads';
         return `<div class="k" title="${esc(pat.colorLabel(e.ci))}"><span class="sw" style="background:${bg};color:${fg}">${sym}</span><span class="k-l">${esc(pat.colorLabel(e.ci))}</span><span class="hint">${what}</span></div>`;
       }).join('');
     };
@@ -22005,7 +22035,17 @@ window.CS = window.CS || {};
     $$('#d-tools [data-stitch]').forEach(b => b.classList.toggle('on', b.dataset.stitch === editor.stitchType));
     $$('#d-tools [data-sym]').forEach(b => b.classList.toggle('on', b.dataset.sym === editor.symmetry));
     $('#d-textpanel').hidden = editor.tool !== 'text';
+    $('#d-selpanel').hidden = editor.tool !== 'select';
   }
+  $$('#d-selpanel [data-sel]').forEach(b => b.onclick = () => {
+    const act = b.dataset.sel;
+    if (act === 'paste') { if (editor.clip) editor.startPaste(); else toast('Copy or cut a selection first.'); }
+    else if (act.startsWith('flip')) { if (!editor.flipSelection(act === 'flip-h' ? 'h' : 'v')) toast('Select an area first.'); }
+    else if (!editor.selection) toast('Select an area first.');
+    else if (act === 'copy') { editor.copySelection(false); toast('Copied. Press Paste or Ctrl+V to place a copy.'); }
+    else if (act === 'cut') editor.copySelection(true);
+    else if (act === 'delete') editor.deleteSelection();
+  });
 
   /* -------- threads panel -------- */
   let statsCache = null;
@@ -22347,7 +22387,7 @@ window.CS = window.CS || {};
       <h3>Designer</h3>Choose a thread on the right (or <b>+ Add thread</b> for any DMC color), pick a tool on the left, and click or drag on the chart.
       Choose the stitch type (full, half, three-quarter, quarter, petite) under <b>Stitch</b>. Use <b>Mirror</b> to draw symmetrical designs.
       Backstitch: click from point to point; double-click or press <kbd>Esc</kbd> to finish a line.
-      <h3>Shortcuts</h3><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> copy and paste a selection, <kbd>Delete</kbd> clears a selection.
+      <h3>Shortcuts</h3><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> copy, cut and paste a selection, <kbd>Delete</kbd> clears a selection, <kbd>F</kbd> flips it left/right and <kbd>Shift</kbd>+<kbd>F</kbd> top/bottom.
       Right-click picks up a color. Hold <kbd>Alt</kbd> to erase. Hold <kbd>Space</kbd> and drag, or scroll, to move around. <kbd>Ctrl</kbd>+scroll or <kbd>+</kbd>/<kbd>-</kbd> to zoom.
       Tools: <kbd>P</kbd> stitch, <kbd>E</kbd> erase, <kbd>G</kbd> fill, <kbd>I</kbd> pick color, <kbd>L</kbd> line, <kbd>R</kbd> rectangle, <kbd>O</kbd> oval, <kbd>T</kbd> words, <kbd>M</kbd> select, <kbd>B</kbd> backstitch, <kbd>K</kbd> French knot, <kbd>H</kbd> move view.
       <h3>3D hoop</h3>Drag to turn it, scroll to zoom, right-drag to move it. <b>Back</b> shows the back of the work.

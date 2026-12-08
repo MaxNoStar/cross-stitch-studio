@@ -325,12 +325,12 @@
       const box = $('#detail-scroll'); box.innerHTML = ''; box.appendChild(c);
       $('#detail-hint').hidden = !(symbols && s < 8);
       // key: the symbol, DMC number and name for every thread in the chart
-      const st2 = pat.stats().filter(e => e.total || e.lines || e.knots);
+      const st2 = pat.stats().filter(e => e.total || e.lines || e.knots || e.beads);
       $('#detail-key').innerHTML = `<div class="sym-key-h">Symbol key</div>` + st2.map(e => {
         const hex = pat.colorHex(e.ci);
         const bg = mode === 'symbol' ? '#FFF' : hex, fg = mode === 'symbol' ? '#000' : (CS.Color.luminance(hex) > 0.55 ? '#000' : '#FFF');
         const sym = mode === 'color' || mode === 'realistic' ? '' : esc(CS.symbolFor(e.ci));
-        const what = e.total ? e.total.toLocaleString() + ' st' : e.lines ? 'backstitch' : 'knots';
+        const what = e.total ? e.total.toLocaleString() + ' st' : e.lines ? 'backstitch' : e.knots ? 'knots' : 'beads';
         return `<div class="k" title="${esc(pat.colorLabel(e.ci))}"><span class="sw" style="background:${bg};color:${fg}">${sym}</span><span class="k-l">${esc(pat.colorLabel(e.ci))}</span><span class="hint">${what}</span></div>`;
       }).join('');
     };
@@ -435,7 +435,17 @@
     $$('#d-tools [data-stitch]').forEach(b => b.classList.toggle('on', b.dataset.stitch === editor.stitchType));
     $$('#d-tools [data-sym]').forEach(b => b.classList.toggle('on', b.dataset.sym === editor.symmetry));
     $('#d-textpanel').hidden = editor.tool !== 'text';
+    $('#d-selpanel').hidden = editor.tool !== 'select';
   }
+  $$('#d-selpanel [data-sel]').forEach(b => b.onclick = () => {
+    const act = b.dataset.sel;
+    if (act === 'paste') { if (editor.clip) editor.startPaste(); else toast('Copy or cut a selection first.'); }
+    else if (act.startsWith('flip')) { if (!editor.flipSelection(act === 'flip-h' ? 'h' : 'v')) toast('Select an area first.'); }
+    else if (!editor.selection) toast('Select an area first.');
+    else if (act === 'copy') { editor.copySelection(false); toast('Copied. Press Paste or Ctrl+V to place a copy.'); }
+    else if (act === 'cut') editor.copySelection(true);
+    else if (act === 'delete') editor.deleteSelection();
+  });
 
   /* -------- threads panel -------- */
   let statsCache = null;
@@ -777,7 +787,7 @@
       <h3>Designer</h3>Choose a thread on the right (or <b>+ Add thread</b> for any DMC color), pick a tool on the left, and click or drag on the chart.
       Choose the stitch type (full, half, three-quarter, quarter, petite) under <b>Stitch</b>. Use <b>Mirror</b> to draw symmetrical designs.
       Backstitch: click from point to point; double-click or press <kbd>Esc</kbd> to finish a line.
-      <h3>Shortcuts</h3><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> copy and paste a selection, <kbd>Delete</kbd> clears a selection.
+      <h3>Shortcuts</h3><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> copy, cut and paste a selection, <kbd>Delete</kbd> clears a selection, <kbd>F</kbd> flips it left/right and <kbd>Shift</kbd>+<kbd>F</kbd> top/bottom.
       Right-click picks up a color. Hold <kbd>Alt</kbd> to erase. Hold <kbd>Space</kbd> and drag, or scroll, to move around. <kbd>Ctrl</kbd>+scroll or <kbd>+</kbd>/<kbd>-</kbd> to zoom.
       Tools: <kbd>P</kbd> stitch, <kbd>E</kbd> erase, <kbd>G</kbd> fill, <kbd>I</kbd> pick color, <kbd>L</kbd> line, <kbd>R</kbd> rectangle, <kbd>O</kbd> oval, <kbd>T</kbd> words, <kbd>M</kbd> select, <kbd>B</kbd> backstitch, <kbd>K</kbd> French knot, <kbd>H</kbd> move view.
       <h3>3D hoop</h3>Drag to turn it, scroll to zoom, right-drag to move it. <b>Back</b> shows the back of the work.

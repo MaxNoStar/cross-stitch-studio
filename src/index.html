@@ -133,6 +133,18 @@
         </div>
         <div class="hint">Click on the chart to place the words.</div>
       </div>
+      <div class="panel" id="d-selpanel" hidden>
+        <div class="panel-h">Selection</div>
+        <div class="sel-btns">
+          <button class="btn sm" data-sel="copy" title="Copy (Ctrl+C)">Copy</button>
+          <button class="btn sm" data-sel="cut" title="Cut (Ctrl+X)">Cut</button>
+          <button class="btn sm" data-sel="paste" title="Paste (Ctrl+V)">Paste</button>
+          <button class="btn sm" data-sel="delete" title="Clear the selected area (Delete)">Clear</button>
+          <button class="btn sm" data-sel="flip-h" title="Flip left / right (F)">Flip &harr;</button>
+          <button class="btn sm" data-sel="flip-v" title="Flip top / bottom (Shift+F)">Flip &varr;</button>
+        </div>
+        <div class="hint">Drag on the chart to select an area, and drag inside it to move it. Paste follows the mouse: click to place it. Flip works on the selection, or on a paste before you place it.</div>
+      </div>
     </aside>
   </main>
 
@@ -152,7 +164,7 @@
         <label class="field">Crop <select id="ph-crop" class="input"><option value="none">Whole picture</option><option value="square">Square (center)</option></select></label>
         <label class="field">Width in stitches <span class="val" id="ph-w-val"></span><input type="range" id="ph-w" min="20" max="250" value="80"></label>
         <label class="check sm"><input type="checkbox" id="ph-autofit" checked> Fit the hoop automatically</label>
-        <label class="field">Number of colors <span class="val" id="ph-k-val"></span><input type="range" id="ph-k" min="2" max="60" value="16"></label>
+        <label class="field">Number of colors <span class="val" id="ph-k-val"></span><input type="range" id="ph-k" min="2" max="80" value="16"></label>
         <label class="field">Brightness <span class="val" id="ph-b-val"></span><input type="range" id="ph-b" min="-40" max="40" value="0"></label>
         <label class="field">Contrast <span class="val" id="ph-c-val"></span><input type="range" id="ph-c" min="-40" max="60" value="0"></label>
         <label class="field">Color boost <span class="val" id="ph-s-val"></span><input type="range" id="ph-s" min="-50" max="80" value="10"></label>

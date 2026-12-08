@@ -210,19 +210,22 @@ window.CS = window.CS || {};
       if (cut) this.deleteSelection();
     }
     deleteSelection() {
-      const s = this.selection; if (!s) return;
+      if (!this.selection) return;
       this.snapshot();
-      const p = this.pattern;
+      this._clearSelection();
+      this.changed();
+    }
+    _clearSelection() {
+      const s = this.selection, p = this.pattern;
       for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) p.clearCell(x, y);
       const inSel = (x, y) => x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
       p.lines = p.lines.filter(l => !(inSel(l.x1, l.y1) && inSel(l.x2, l.y2)));
       p.knots = p.knots.filter(k => !inSel(k.x, k.y));
-      this.changed();
     }
     startPaste() { if (!this.clip) return; this.pasting = true; this.setTool('select', true); this.redraw(); }
-    stampClip(ax, ay) {
+    stampClip(ax, ay, noSnapshot) {
       const c = this.clip, p = this.pattern; if (!c) return;
-      this.snapshot();
+      if (!noSnapshot) this.snapshot();
       const map = [0]; c.palette.forEach(e => map.push(p.addColor(e.dmc, e)));
       c.cells.forEach(([x, y, f, part]) => {
         const gx = ax + x, gy = ay + y; if (!p.inside(gx, gy)) return;
@@ -245,6 +248,19 @@ window.CS = window.CS || {};
       c.lines.forEach(l => { if (kind === 'h') { l.x1 = c.w - l.x1; l.x2 = c.w - l.x2; } else { l.y1 = c.h - l.y1; l.y2 = c.h - l.y2; } });
       c.knots.forEach(k => { if (kind === 'h') k.x = c.w - k.x; else k.y = c.h - k.y; });
       this.redraw();
+    }
+    // Flip the floating paste, or the selected area in place (one undo step). kind: 'h' left/right, 'v' top/bottom.
+    flipSelection(kind) {
+      if (this.pasting) { this.flipClip(kind); return true; }
+      const s = this.selection; if (!s) return false;
+      const saved = this.clip;
+      this.copySelection(false);
+      this.flipClip(kind);
+      this.snapshot();
+      this._clearSelection();
+      this.stampClip(s.x, s.y, true);
+      this.clip = saved;
+      return true;
     }
 
     /* ---------- text ---------- */
@@ -288,6 +304,7 @@ window.CS = window.CS || {};
       else if (mod && e.key.toLowerCase() === 'v') { e.preventDefault(); this.startPaste(); }
       else if (e.key === 'Delete' || e.key === 'Backspace') { if (this.selection) { e.preventDefault(); this.deleteSelection(); } }
       else if (e.key === 'Escape') { this.chain = null; this.pasting = false; this.selection = null; this.redraw(); }
+      else if (!mod && !e.altKey && e.key.toLowerCase() === 'f' && (this.selection || this.pasting)) { e.preventDefault(); this.flipSelection(e.shiftKey ? 'v' : 'h'); }
       else if (e.key === '+' || e.key === '=') this.zoomAt(1.25);
       else if (e.key === '-') this.zoomAt(0.8);
       else this.emit('key', e);

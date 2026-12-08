@@ -79,7 +79,7 @@ Tools:
 - Stitch, Eraser, Fill area, Pick colour.
 - Line, Rectangle, Filled rectangle, Circle/oval, Filled circle/oval.
 - Words, for lettering in two fonts and three sizes.
-- Select, move and copy.
+- Select, move, copy, cut and flip part of a design.
 - The line tools: Backstitch, Long straight stitch, Lazy daisy petal, French knot and Bead.
 - Move the view.
 
@@ -171,7 +171,7 @@ Wiki: [3D hoop preview](https://github.com/MaxNoStar/cross-stitch-studio/wiki/3D
 Choose or drop a picture and it becomes a cross stitch chart using real DMC colours. You can adjust:
 
 - The width in stitches (20–250), or tick **Fit the hoop automatically**.
-- The number of colours (2–60).
+- The number of colours (2–80).
 - Brightness, contrast and colour boost.
 - Blending (dithering), for smooth gradients.
 - **Remove lone stitches**, which gets rid of single stitches that are tedious to work.
@@ -276,6 +276,7 @@ More walkthroughs are in the wiki's [Getting started](https://github.com/MaxNoSt
 | `Ctrl`+`Y` or `Ctrl`+`Shift`+`Z` | Redo |
 | `Ctrl`+`C` / `Ctrl`+`X` / `Ctrl`+`V` | Copy / cut / paste the selection |
 | `Delete` or `Backspace` | Clear the selection |
+| `F` / `Shift`+`F` | Flip the selection, or a paste, left/right / top/bottom |
 | `Esc` | Finish a backstitch line, or cancel a paste or selection |
 | `+` / `-` | Zoom in / out |
 | `Ctrl`+scroll | Zoom at the cursor |
@@ -362,7 +363,7 @@ CS.registerDesign({
     ......D......
   `,
   backstitch: [[0, 0, 2, 0, '310']],   // [x1, y1, x2, y2, dmc] on grid corners
-  knots: [[6.5, 5.5, '310']]           // [x, y, dmc] French knots
+  knots: [[6.5, 5.5, '310']]           // [x, y, dmc] French knots; add 'bead' for a bead
 });
 ```
 
