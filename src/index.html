@@ -179,9 +179,10 @@
   <main class="view" id="view-mine">
     <div class="mine-top">
       <button class="btn primary" id="m-new">New blank design</button>
-      <label class="btn"><input type="file" id="m-import" accept=".json,application/json" hidden>Open a design file&hellip;</label>
-      <button class="btn" id="m-exportall">Back up all designs</button>
-      <span class="hint">Designs are saved in this browser. Use "Back up" to keep a copy as a file or share one with a friend.</span>
+      <button class="btn" id="m-exportall" title="Download every saved design (and the one on the Designer canvas) as one file">Back up all designs</button>
+      <label class="btn" title="Bring back designs from a backup file"><input type="file" id="m-restore" accept=".json,application/json" hidden>Restore a backup&hellip;</label>
+      <label class="btn" title="Open a single design file someone shared with you"><input type="file" id="m-import" accept=".json,application/json" hidden>Open a design file&hellip;</label>
+      <span class="hint" id="m-backup-note"></span>
     </div>
     <div class="lib-grid" id="m-grid"></div>
   </main>

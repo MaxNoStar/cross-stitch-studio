@@ -782,7 +782,13 @@
       <h3>3D hoop</h3>Drag to turn it, scroll to zoom, right-drag to move it. <b>Back</b> shows the back of the work.
       <h3>Photo to Pattern</h3>Choose a photo and adjust the colors and size. The picture never leaves this computer.
       <h3>Printing</h3>Click <b>Print pattern</b>. You get a cover page, a thread key with the number of skeins to buy, and chart pages numbered so they fit together. Start stitching from the center (red arrows).
-      <h3>Saving</h3>Your current design is saved automatically in this browser. <b>Save</b> adds it to My Designs. Use <b>Export</b> &rarr; Design file to keep a copy or share it.</div>`);
+      <h3>Saving and backups</h3>Your current design is saved automatically in this browser. <b>Save</b> adds it to My Designs. Use <b>Export</b> &rarr; Design file to keep a copy or share it.
+      Designs live only in this browser on this device: clearing browsing data deletes them, and some browsers (Safari especially) clear sites you haven't visited for a while.
+      In <b>My Designs</b>, use <b>Back up all designs</b> now and then, and <b>Restore a backup&hellip;</b> to bring them back or move them to another computer or browser.
+      <h3>Privacy</h3>Everything happens on your own device. Your designs and photos are never uploaded or sent anywhere. There are no accounts, cookies, ads, analytics or tracking.
+      The app only stores your designs and settings in this browser so they are there next time.
+      <h3>About</h3>Cross Stitch Studio is free, open-source software under the MIT License, provided "as is" without warranty of any kind.
+      DMC is a trademark of DMC; this app is not affiliated with or endorsed by DMC, and on-screen thread colors are approximate. Includes Three.js (MIT License).</div>`);
   }
   $('#btn-help').onclick = openHelp;
 
@@ -800,6 +806,7 @@
   function renderMine() {
     const list = mineGet(), grid = $('#m-grid');
     grid.innerHTML = '';
+    updateBackupNote();
     if (!list.length) { grid.innerHTML = '<div class="empty-note">Nothing saved yet. Designs you save from the Designer appear here.</div>'; return; }
     list.forEach(e => {
       const card = h('div', { class: 'card' });
@@ -828,8 +835,22 @@
     catch (err) { console.error(err); toast('That design could not be opened.'); }
   }
   $('#m-new').onclick = openNewDialog;
-  $('#m-exportall').onclick = () => { const l = mineGet(); if (!l.length) return toast('Nothing to back up yet.'); download('Cross Stitch Studio backup.json', new Blob([JSON.stringify({ app: 'CrossStitchStudio', backup: true, designs: l })], { type: 'application/json' })); };
-  $('#m-import').onchange = ev => {
+  function updateBackupNote() {
+    const last = store.get('css.lastBackup', 0), n = mineGet().length;
+    $('#m-backup-note').innerHTML = 'Designs are saved only in this browser on this device. Clearing browsing data deletes them, and Safari may clear them if you don\'t visit for a while, so back up now and then. ' +
+      (last ? `Last backup: ${new Date(last).toLocaleDateString()}.` : n ? '<b>Not backed up yet.</b>' : '');
+  }
+  $('#m-exportall').onclick = () => {
+    const l = mineGet().slice(), p = editor.pattern, now = new Date();
+    // include an unsaved Designer canvas too, so nothing on screen is left out
+    if (p && !docId && p.bounds()) l.unshift({ id: 'c' + now.getTime().toString(36), title: (p.title || 'Untitled') + ' (unsaved canvas)', updated: now.getTime(), data: p.toJSON() });
+    if (!l.length) return toast('Nothing to back up yet.');
+    const ymd = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    download(`Cross Stitch Studio backup ${ymd}.json`, new Blob([JSON.stringify({ app: 'CrossStitchStudio', backup: true, saved: now.getTime(), designs: l })], { type: 'application/json' }));
+    store.set('css.lastBackup', now.getTime()); updateBackupNote();
+    toast(`Backed up ${l.length} design${l.length === 1 ? '' : 's'}. Keep the file somewhere safe.`);
+  };
+  const importFile = ev => {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
     const fr = new FileReader();
     fr.onload = () => {
@@ -837,8 +858,9 @@
         const o = JSON.parse(fr.result);
         if (o.backup && Array.isArray(o.designs)) {
           const l = mineGet(), ids = new Set(l.map(x => x.id));
-          let n = 0; o.designs.forEach(d => { if (d && d.data && !ids.has(d.id)) { l.push(d); n++; } });
-          store.set('css.designs', l); renderMine(); toast(`Added ${n} design${n === 1 ? '' : 's'} from the backup`);
+          let n = 0, had = 0; o.designs.forEach(d => { if (!d || !d.data) return; if (ids.has(d.id)) { had++; return; } l.push(d); ids.add(d.id); n++; });
+          if (!store.set('css.designs', l)) return;
+          renderMine(); toast(!n && had ? 'Everything in that backup is already in My Designs.' : `Restored ${n} design${n === 1 ? '' : 's'}` + (had ? ` (${had} ${had === 1 ? 'was' : 'were'} already here)` : ''));
         } else if (o.app === 'CrossStitchStudio' && o.width) {
           const p = CS.Pattern.fromJSON(o); docId = null; saveToMine(p, true); renderMine(); loadIntoDesigner(p, docId); showTab('designer'); toast('Opened "' + p.title + '"');
         } else throw new Error('not ours');
@@ -846,6 +868,8 @@
     };
     fr.readAsText(f);
   };
+  $('#m-import').onchange = importFile;
+  $('#m-restore').onchange = importFile;
 
   /* ===================================================================== PHOTO */
   const ph = { img: null, result: null, aspect: 1 };
