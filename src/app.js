@@ -691,11 +691,12 @@
     $('#nd-cancel').onclick = closeModal;
     $('#nd-ok').onclick = () => {
       const hoop = +$('#nd-hoop').value, fabricId = $('#nd-fabric').value, fabricColor = $('#nd-fcolor').value;
+      const title = $('#nd-title').value || 'My Design';
       let w, hh;
       if ($('input[name=nd-size]:checked').value === 'fill') w = hh = inscribed(hoop, fabricId);
       else { w = Math.max(5, Math.min(500, +$('#nd-w').value || 60)); hh = Math.max(5, Math.min(500, +$('#nd-h').value || 60)); }
       closeModal();
-      loadIntoDesigner(blankPattern(w, hh, { title: $('#nd-title').value || 'My Design', hoop, fabricId, fabricColor }), null);
+      loadIntoDesigner(blankPattern(w, hh, { title, hoop, fabricId, fabricColor }), null);
       showTab('designer');
     };
   }
