@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross Stitch Studio</title>
+<style>
+<!--INJECT:css-->
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#B07A45" stroke-width="3"/><path d="M10 10l12 12M22 10L10 22" stroke="#B5485D" stroke-width="3" stroke-linecap="round"/></svg><span>Cross Stitch Studio</span></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="library" role="tab">Pattern Library</button>
+      <button class="tab" data-tab="designer" role="tab">Designer</button>
+      <button class="tab" data-tab="photo" role="tab">Photo to Pattern</button>
+      <button class="tab" data-tab="mine" role="tab">My Designs</button>
+    </nav>
+    <div class="top-right"><button class="btn ghost" id="btn-help">Help</button></div>
+  </header>
+
+  <!-- ============ LIBRARY ============ -->
+  <main class="view active" id="view-library">
+    <aside class="lib-side">
+      <input type="search" id="lib-search" class="input" placeholder="Search patterns (e.g. pumpkin, bird, Christmas)">
+      <div class="side-label">Season</div>
+      <div class="chips" id="lib-seasons"></div>
+      <div id="lib-holidays-wrap" hidden>
+        <div class="side-label">Holiday</div>
+        <div class="chips sub" id="lib-holidays"></div>
+      </div>
+      <div class="side-label">Collections</div>
+      <div class="chips sub" id="lib-collections"></div>
+      <div class="side-label">My hoop &amp; fabric</div>
+      <label class="field">Hoop size <select id="lib-hoop" class="input"></select></label>
+      <label class="field">Fabric <select id="lib-fabric" class="input"></select></label>
+      <label class="field">Fabric color <select id="lib-fcolor" class="input"></select></label>
+      <label class="check"><input type="checkbox" id="lib-fitonly"> Only show patterns that fit this hoop</label>
+      <p class="hint" id="lib-capacity"></p>
+    </aside>
+    <section class="lib-main">
+      <div class="lib-count" id="lib-count"></div>
+      <div class="lib-grid" id="lib-grid"></div>
+    </section>
+  </main>
+
+  <!-- ============ DESIGNER ============ -->
+  <main class="view" id="view-designer">
+    <div class="d-toolbar" id="d-tools"></div>
+    <div class="d-center">
+      <div class="d-top">
+        <input class="input title-input" id="d-title" value="Untitled" aria-label="Design title">
+        <div class="btn-group">
+          <button class="btn icon" id="d-undo" title="Undo (Ctrl+Z)">&#8630;</button>
+          <button class="btn icon" id="d-redo" title="Redo (Ctrl+Y)">&#8631;</button>
+        </div>
+        <select class="input chart-mode" id="d-mode" title="How the chart is drawn"></select>
+        <label class="check sm"><input type="checkbox" id="d-grid" checked> Grid</label>
+        <label class="check sm"><input type="checkbox" id="d-hoopguide" checked> Hoop outline</label>
+        <div class="btn-group">
+          <button class="btn icon" id="d-zoomout" title="Zoom out">&minus;</button>
+          <button class="btn icon" id="d-fit" title="Fit to window">&#9635;</button>
+          <button class="btn icon" id="d-zoomin" title="Zoom in">+</button>
+        </div>
+        <div class="menu-wrap">
+          <button class="btn" id="d-canvas-btn">Canvas &#9662;</button>
+          <div class="menu" id="d-canvas-menu">
+            <button data-act="new">New design&hellip;</button>
+            <button data-act="resize">Resize canvas&hellip;</button>
+            <button data-act="crop">Crop to stitches</button>
+            <hr>
+            <button data-act="fliph">Flip left / right</button>
+            <button data-act="flipv">Flip top / bottom</button>
+            <button data-act="rotcw">Rotate right</button>
+            <button data-act="rotccw">Rotate left</button>
+            <hr>
+            <button data-act="clear">Clear all stitches</button>
+          </div>
+        </div>
+        <span class="spacer"></span>
+        <div class="seg" id="d-layout" title="Layout">
+          <button data-l="split" class="on">Chart + 3D</button><button data-l="chart">Chart</button><button data-l="3d">3D</button>
+        </div>
+        <button class="btn" id="d-startnew" title="Clear everything and start a blank design">Start new</button>
+        <button class="btn" id="d-save">Save</button>
+        <div class="menu-wrap">
+          <button class="btn" id="d-export-btn">Export &#9662;</button>
+          <div class="menu right" id="d-export-menu">
+            <button data-act="png">Chart picture (PNG)</button>
+            <button data-act="shot">3D hoop picture (PNG)</button>
+            <button data-act="json">Design file (.json)</button>
+          </div>
+        </div>
+        <button class="btn primary" id="d-print">Print pattern</button>
+      </div>
+      <div class="d-work layout-split" id="d-work">
+        <div class="d-chart" id="d-chart"></div>
+        <div class="d-3d" id="d-3d-host">
+          <div class="hoop-host" id="hoop-host"></div>
+          <div class="hoop-ctrl">
+            <button class="btn sm" id="h-reset" title="Reset view">Reset view</button>
+            <button class="btn sm" id="h-back" title="Look at the back of the work">Back</button>
+            <label class="check sm"><input type="checkbox" id="h-spin"> Spin</label>
+          </div>
+          <div class="hoop-tip">Drag to turn &middot; scroll to zoom &middot; right-drag to move</div>
+        </div>
+      </div>
+      <div class="d-status" id="d-status"></div>
+    </div>
+    <aside class="d-side">
+      <div class="panel">
+        <div class="panel-h">Hoop &amp; fabric</div>
+        <div class="row2">
+          <label class="field">Hoop <select id="d-hoop" class="input"></select></label>
+          <label class="field">Fabric color <select id="d-fcolor" class="input"></select></label>
+        </div>
+        <label class="field">Fabric <select id="d-fabric" class="input"></select></label>
+        <div class="hint" id="d-fit-info"></div>
+      </div>
+      <div class="panel grow">
+        <div class="panel-h">Threads in this design <button class="btn sm primary" id="d-addthread">+ Add thread</button></div>
+        <div class="thread-list" id="d-threads"></div>
+        <div class="thread-edit" id="d-thread-edit"></div>
+      </div>
+      <div class="panel" id="d-textpanel" hidden>
+        <div class="panel-h">Text tool</div>
+        <input class="input" id="d-text" value="Hello">
+        <div class="row2">
+          <label class="field">Letters <select id="d-font" class="input"><option value="large">Large (7 tall)</option><option value="small">Small (5 tall)</option></select></label>
+          <label class="field">Size <select id="d-textscale" class="input"><option>1</option><option>2</option><option>3</option></select></label>
+        </div>
+        <div class="hint">Click on the chart to place the words.</div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ============ PHOTO ============ -->
+  <main class="view" id="view-photo">
+    <aside class="ph-side">
+      <label class="drop" id="ph-drop">
+        <input type="file" id="ph-file" accept="image/*" hidden>
+        <div class="drop-in"><b>Choose a photo</b><span>or drop one here</span><small>Your picture stays on this computer. Nothing is uploaded.</small></div>
+      </label>
+      <div class="ph-opts" id="ph-opts">
+        <label class="field">Title <input class="input" id="ph-title" value="My Photo"></label>
+        <div class="row2">
+          <label class="field">Hoop <select id="ph-hoop" class="input"></select></label>
+          <label class="field">Fabric <select id="ph-fabric" class="input"></select></label>
+        </div>
+        <label class="field">Crop <select id="ph-crop" class="input"><option value="none">Whole picture</option><option value="square">Square (center)</option></select></label>
+        <label class="field">Width in stitches <span class="val" id="ph-w-val"></span><input type="range" id="ph-w" min="20" max="250" value="80"></label>
+        <label class="check sm"><input type="checkbox" id="ph-autofit" checked> Fit the hoop automatically</label>
+        <label class="field">Number of colors <span class="val" id="ph-k-val"></span><input type="range" id="ph-k" min="2" max="60" value="16"></label>
+        <label class="field">Brightness <span class="val" id="ph-b-val"></span><input type="range" id="ph-b" min="-40" max="40" value="0"></label>
+        <label class="field">Contrast <span class="val" id="ph-c-val"></span><input type="range" id="ph-c" min="-40" max="60" value="0"></label>
+        <label class="field">Color boost <span class="val" id="ph-s-val"></span><input type="range" id="ph-s" min="-50" max="80" value="10"></label>
+        <label class="field">Blending (dithering) <span class="val" id="ph-d-val"></span><input type="range" id="ph-d" min="0" max="100" value="0"></label>
+        <label class="check sm"><input type="checkbox" id="ph-clean" checked> Remove lone stitches (easier to stitch)</label>
+        <label class="check sm"><input type="checkbox" id="ph-bg"> Leave the background unstitched</label>
+      </div>
+    </aside>
+    <section class="ph-main">
+      <div class="ph-previews">
+        <figure><figcaption>Original</figcaption><div class="ph-box" id="ph-orig"><div class="empty">No picture yet</div></div></figure>
+        <figure><figcaption class="ph-cap">Pattern preview <select class="input chart-mode" id="ph-mode" title="How the chart is drawn"></select></figcaption><div class="ph-box" id="ph-result"><div class="empty">Choose a photo to begin</div></div></figure>
+      </div>
+      <div class="ph-bottom">
+        <div class="ph-stats" id="ph-stats"></div>
+        <button class="btn" id="ph-reset" disabled title="Clear the photo and put every setting back to its default">Start over</button>
+        <button class="btn primary" id="ph-open" disabled>Open in Designer</button>
+      </div>
+      <div class="ph-palette" id="ph-palette"></div>
+    </section>
+  </main>
+
+  <!-- ============ MY DESIGNS ============ -->
+  <main class="view" id="view-mine">
+    <div class="mine-top">
+      <button class="btn primary" id="m-new">New blank design</button>
+      <label class="btn"><input type="file" id="m-import" accept=".json,application/json" hidden>Open a design file&hellip;</label>
+      <button class="btn" id="m-exportall">Back up all designs</button>
+      <span class="hint">Designs are saved in this browser. Use "Back up" to keep a copy as a file or share one with a friend.</span>
+    </div>
+    <div class="lib-grid" id="m-grid"></div>
+  </main>
+</div>
+
+<!-- modal shell -->
+<div class="modal-bg" id="modal-bg" hidden>
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <button class="modal-x" id="modal-x" aria-label="Close">&times;</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div id="print-root"></div>
+
+<script>
+<!--INJECT:js-->
+</script>
+</body>
+</html>
