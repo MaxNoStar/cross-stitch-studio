@@ -85,6 +85,10 @@ Tools:
 
 Undo keeps your last 100 steps, and the design saves itself in the browser as you work.
 
+With the **Select** tool (`M`), drag a box around part of the design. Drag inside the box to move it. The **Selection** panel appears in the sidebar with Copy, Cut, Paste, Clear and Flip buttons. `F` flips the selection left/right and `Shift+F` flips it top/bottom. Half stitches, backstitch and knots flip with it.
+
+![The cardinal's body selected with a dashed box, and the Selection panel with Copy, Cut, Paste, Clear and Flip buttons in the sidebar](docs/screenshots/designer-selection.png)
+
 The **Threads in this design** panel lists each thread with its symbol, stitch count and skein estimate. From there you can:
 
 - Set strands for cross stitch and backstitch.
