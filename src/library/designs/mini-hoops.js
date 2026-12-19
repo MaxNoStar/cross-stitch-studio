@@ -420,3 +420,427 @@ CS.registerDesign({
     [8.5, 4, 10, 3.6, '415'], [8.5, 4.5, 10, 4.7, '415']
   ]
 });
+
+/* ---- Christmas Mini Hoops ---- */
+
+CS.registerDesign({
+  id: 'mini-santa-hat',
+  title: 'Mini Santa Hat',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'christmas', 'santa', 'hat', 'winter', 'ornament'],
+  legend: { L: '666', R: '321', r: '815', W: 'B5200', w: '762', g: '415' },
+  grid: `
+    ............
+    ....LLRR....
+    ...LLRRRRr..
+    ..LLRRRRrrr.
+    ..LLRRRrr.Rr
+    .LLRRRRr.wWw
+    .LRRRRRr.WWw
+    .wWWWWWWw.g.
+    .WWWWWWww...
+    ..ggwwgg....
+    ............
+  `,
+  backstitch: [
+    [1, 7, 9, 7, '318'], [1, 7, 1, 9, '318'], [1, 9, 2, 10, '318'],
+    [2, 10, 8, 10, '318'], [8, 10, 9, 9, '318'], [9, 9, 9, 7, '318'],
+    [9.5, 5, 11.5, 5, '318'], [11.5, 5, 12, 5.5, '318'], [12, 5.5, 12, 6.8, '318'],
+    [12, 6.8, 11.2, 7.8, '318'], [11.2, 7.8, 10, 7.8, '318'], [10, 7.8, 9, 7, '318'],
+    [9, 7, 9, 5.5, '318'], [9, 5.5, 9.5, 5, '318']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-candy-cane',
+  title: 'Mini Candy Cane',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'christmas', 'candy cane', 'sweets', 'holly', 'ornament'],
+  legend: { L: '666', R: '321', r: '815', W: 'B5200', w: '762', g: '702', G: '699', d: '890' },
+  grid: `
+    ...wWLR....
+    ..LRWWLR...
+    ..Ww..Rw...
+    ..RL..WW...
+    ..wW.gLRg..
+    ....gGLLGg.
+    ....dGRRGd.
+    .....gWWgd.
+    ......Rw...
+    ......LR...
+    ......wW...
+    ......Lr...
+  `,
+  backstitch: [
+    [3, 0, 7, 0, '318'], [2, 1, 3, 0, '318'], [7, 0, 8, 1, '318'],
+    [2, 1, 2, 5, '318'], [2, 5, 4, 5, '318'], [4, 2, 4, 5, '318'],
+    [4, 2, 6, 2, '318'], [6, 2, 6, 4, '318'], [8, 1, 8, 4, '318'],
+    [6, 8, 6, 12, '318'], [8, 8, 8, 12, '318'], [6, 12, 8, 12, '318']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-christmas-bauble',
+  title: 'Mini Red Bauble',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'christmas', 'bauble', 'ornament', 'ball', 'gold'],
+  legend: { Y: 'E3821', y: '783', W: 'B5200', L: '666', R: '321', r: '815', d: '814' },
+  grid: `
+    .....Y.....
+    ....yYy....
+    ....YYY....
+    ...LLRRr...
+    ..LWWLRRr..
+    .LLWLRRRrd.
+    .LRRRYRRRd.
+    .LYYYWYYYd.
+    .LRRRYRRRd.
+    .RRRRRRrdd.
+    ..RRRRrrd..
+    ...RRddd...
+  `,
+  knots: [[5.5, 7.5, 'E3821', 'bead']]
+});
+
+CS.registerDesign({
+  id: 'mini-christmas-wreath',
+  title: 'Mini Evergreen Wreath',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'christmas', 'wreath', 'evergreen', 'holly', 'bow', 'ornament'],
+  legend: { l: '702', G: '699', d: '890', L: '666', R: '321', Y: 'E3821' },
+  grid: `
+    ...lGGGd...
+    ..lGGGGGd..
+    .lGGdGdGGd.
+    lGGd...dGGd
+    GGG.....dGG
+    GGd.....GGG
+    dGG.....dGd
+    dGGG...dGGd
+    .dGRLRLRGd.
+    ..dRRYRRd..
+    ...RL.LR...
+  `,
+  knots: [
+    [5.5, 1.5, '666'], [1.5, 4.5, '666'], [9.5, 5.5, '666'],
+    [2.5, 7.5, '666'], [8.5, 3.5, '666'], [5.5, 9.5, 'E3821', 'bead']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-christmas-stocking',
+  title: 'Mini Holiday Stocking',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'christmas', 'stocking', 'fireplace', 'cozy', 'ornament'],
+  legend: { Y: 'E3821', W: 'B5200', w: '762', g: '415', L: '666', R: '321', r: '815', e: '702', G: '699' },
+  grid: `
+    .......Y...
+    ...wWWWWw..
+    ...WWWWwg..
+    ....YYYY...
+    ....LLRr...
+    ....LLRr...
+    ....LRRr...
+    ..LLLRReG..
+    .eeLLRRGG..
+    .eGLRRRGG..
+    ..GGRRRG...
+    ...rrrr....
+  `,
+  backstitch: [
+    [3.3, 1, 8.7, 1, '415'], [3, 1.3, 3.3, 1, '415'], [8.7, 1, 9, 1.3, '415'],
+    [3, 1.3, 3, 3, '415'], [9, 1.3, 9, 3, '415'],
+    [7, 1, 7.5, 0, 'E3821'], [7.5, 0, 8, 1, 'E3821']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-gingerbread',
+  title: 'Mini Gingerbread Man',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'christmas', 'gingerbread', 'cookie', 'sweets', 'cute'],
+  legend: { t: '436', B: '435', b: '434', W: 'B5200', K: '3371', R: '666', G: '702' },
+  grid: `
+    ....tBb....
+    ...tKBKb...
+    ...tBBBb...
+    ....BBB....
+    .tWBBBBBWb.
+    .bWBBGBBWb.
+    ...tBBBb...
+    ...tBRBb...
+    ...tBBBb...
+    ..tBB.BBb..
+    ..tWW.WWb..
+    ...Bb.Bb...
+  `,
+  backstitch: [
+    [4.1, 2.5, 4.9, 2.95, 'B5200'], [4.9, 2.95, 6.1, 2.95, 'B5200'], [6.1, 2.95, 6.9, 2.5, 'B5200']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-christmas-bell',
+  title: 'Mini Golden Bell',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'christmas', 'bell', 'bells', 'gold', 'holly', 'bow', 'ornament'],
+  legend: { L: '666', R: '321', g: '702', G: '699', W: '745', Y: 'E3821', y: '783', d: '780' },
+  grid: `
+    ...LR.RL...
+    ..gGRLRGg..
+    ...gWYYg...
+    ...WYYyd...
+    ...WYYyd...
+    ..WWYYyyd..
+    ..WYYyyyd..
+    .WWYYYYydd.
+    .WYYYYyydd.
+    ..ddyyydd..
+    ....dYd....
+    ...........
+  `,
+  backstitch: [
+    [1.5, 9, 9.5, 9, '780']
+  ],
+  knots: [[5.5, 10.5, 'E3821', 'bead']]
+});
+
+CS.registerDesign({
+  id: 'mini-snowman',
+  title: 'Mini Top-Hat Snowman',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'christmas', 'snowman', 'winter', 'snow', 'top hat', 'scarf'],
+  legend: { K: '310', k: '413', L: '666', R: '321', O: '740', W: 'B5200', b: '3756', B: '3755' },
+  grid: `
+    ....kKK....
+    ....RRR....
+    ...KKKKK...
+    ...bWWWB...
+    ..bWKWKWB..
+    ..bWWOWWB..
+    ...LRRRL...
+    ..bWWKWRB..
+    .bWWWWWRBB.
+    .bWWWKWWBB.
+    ..BBWWWBB..
+    ...BBBBB...
+  `,
+  backstitch: [
+    [2, 7.5, 0.5, 6, '433'], [1, 6.5, 0.5, 7, '433'],
+    [9, 7.5, 10.5, 6, '433'], [10, 6.5, 10.5, 7, '433'],
+    [5.5, 5.5, 7, 5.5, '740']
+  ]
+});
+
+/* ---- Music Mini Hoops ---- */
+
+CS.registerDesign({
+  id: 'mini-violin',
+  title: 'Mini Violin & Bow',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'music', 'violin', 'instrument', 'strings', 'classical'],
+  legend: { Y: '977', A: '976', B: '434', d: '433', K: '310', w: '739' },
+  grid: `
+    .....B.....
+    ....dKd....
+    .....K.....
+    ...dBKAd...
+    ..dYAKABd..
+    ...dBKAd...
+    ...dBwAd...
+    ..dYAAABd..
+    .dYYAKAAAd.
+    .dYAAKAAAd.
+    ..dKKKBBd..
+    ...ddddd...
+  `,
+  backstitch: [
+    [3.8, 1.2, 4.6, 1.2, '310'], [6.4, 1.2, 7.2, 1.2, '310'],
+    [3.8, 1.8, 4.6, 1.8, '310'], [6.4, 1.8, 7.2, 1.8, '310'],
+    [5.3, 1.8, 5.3, 8.2, '739'], [5.7, 1.8, 5.7, 8.2, 'E3821'],
+    [3.9, 5.7, 3.6, 6.9, '310'], [7.1, 5.7, 7.4, 6.9, '310'],
+    [1.2, 7.8, 9.6, 2.2, '433'], [1.4, 8.1, 9.8, 2.5, '739']
+  ],
+  knots: [[1.4, 7.8, '310']]
+});
+
+CS.registerDesign({
+  id: 'mini-treble-clef',
+  title: 'Mini Treble Clef',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'music', 'clef', 'treble clef', 'notes', 'melody'],
+  legend: { K: '310', k: '413' },
+  grid: `
+    .....KK....
+    ....K..K...
+    ....K..K...
+    .....KK....
+    ....KK.....
+    ...K.K.k...
+    ..K..K..K..
+    ..K.kK..K..
+    ...KKKKK...
+    .....K.....
+    ...K.K.....
+    ...KK......
+  `,
+  backstitch: [
+    [4.5, 2.5, 4.5, 1.2, '310'], [4.5, 1.2, 5.5, 0.5, '310'], [5.5, 0.5, 6.5, 0.5, '310'],
+    [6.5, 0.5, 7.5, 1.5, '310'], [7.5, 1.5, 7.5, 2.5, '310'], [7.5, 2.5, 5.5, 3.8, '310'],
+    [5.5, 3.8, 3.5, 5.2, '310'], [3.5, 5.2, 2.5, 6.5, '310'], [2.5, 6.5, 2.5, 7.5, '310'],
+    [2.5, 7.5, 3.8, 8.5, '310'], [3.8, 8.5, 7.2, 8.5, '310'], [7.2, 8.5, 8.5, 7.5, '310'],
+    [8.5, 7.5, 8.5, 6.3, '310'], [8.5, 6.3, 7.3, 5.5, '310'], [7.3, 5.5, 5.8, 5.5, '310'],
+    [5.8, 5.5, 4.8, 6.5, '310'], [4.8, 6.5, 5.5, 7.3, '310'], [5.5, 0.8, 5.5, 10.5, '310'],
+    [5.5, 10.5, 4.5, 11.5, '310'], [4.5, 11.5, 3.5, 11.2, '310'], [3.5, 11.2, 3.5, 10.5, '310']
+  ],
+  knots: [[2.0, 3.5, 'E3821'], [9.0, 4.5, 'E3821']]
+});
+
+CS.registerDesign({
+  id: 'mini-bass-clef',
+  title: 'Mini Bass Clef',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'music', 'clef', 'bass clef', 'notes', 'melody'],
+  legend: { K: '310', k: '413' },
+  grid: `
+    ...........
+    ...KKKK....
+    ..K...KK.K.
+    .KKk...K...
+    .KK....K...
+    .......K.K.
+    ......KK...
+    .....KK....
+    ...KKk.....
+    ..kk.......
+    ...........
+  `,
+  backstitch: [
+    [2.5, 2.5, 3.5, 1.5, '310'], [3.5, 1.5, 6.5, 1.5, '310'], [6.5, 1.5, 7.5, 3.0, '310'],
+    [7.5, 3.0, 7.5, 5.5, '310'], [7.5, 5.5, 5.5, 7.5, '310'], [5.5, 7.5, 2.5, 9.5, '310']
+  ],
+  knots: [[9.5, 2.5, '310'], [9.5, 5.5, '310'], [2.5, 7.0, 'E3821']]
+});
+
+CS.registerDesign({
+  id: 'mini-piano-keys',
+  title: 'Mini Piano Keys',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'music', 'piano', 'keys', 'keyboard', 'instrument'],
+  legend: { B: '434', d: '433', Y: 'E3821', r: '815', W: '3865', w: '762', K: '310', k: '413' },
+  grid: `
+    ...BBBBBB...
+    ..BdYYYYdB..
+    .BrrrrrrrrB.
+    BWKWKWWKWKWB
+    BWKWKWWKWKWB
+    BWkWkWWkWkWB
+    BWWWWWWWWWWB
+    BWWWWWWWWWWB
+    .BwwwwwwwwB.
+    ..BBBBBBBB..
+    ...dddddd...
+  `,
+  backstitch: [
+    [2.5, 6, 2.5, 9, '414'], [4.5, 6, 4.5, 9, '414'], [6, 3, 6, 9, '414'],
+    [7.5, 6, 7.5, 9, '414'], [9.5, 6, 9.5, 9, '414']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-golden-harp',
+  title: 'Mini Golden Harp',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'music', 'harp', 'strings', 'instrument', 'gold', 'classical'],
+  legend: { W: '3822', Y: 'E3821', y: '783', d: '780' },
+  grid: `
+    ...WYd.....
+    ..WYYy.Yd..
+    ..WY.yYYd..
+    ..WY....Yd.
+    ..WY...yYd.
+    ..WY...ydd.
+    ..WY..ydd..
+    ..WY.ydd...
+    ..WYydd....
+    ..WYYdd....
+    ..yYYYd....
+    ...ddd.....
+  `,
+  backstitch: [
+    [4.5, 2.0, 4.5, 8.5, '729'], [5.5, 2.5, 5.5, 7.5, '729'],
+    [6.5, 2.5, 6.5, 6.5, '729'], [7.5, 2.5, 7.5, 5.5, '729']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-musical-heart',
+  title: 'Mini Musical Heart',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'music', 'notes', 'heart', 'love', 'melody'],
+  legend: { L: '3801', R: '321', r: '815', d: '902', W: 'B5200' },
+  grid: `
+    ...........
+    ..LL...RR..
+    .LLLL.RRRR.
+    LLLRRRRRRrr
+    LLLRRWWWRrr
+    LLRRRWRWRrd
+    .RRRWWRRRd.
+    ..RRWWRrd..
+    ...RRRrd...
+    ....Rrd....
+    .....d.....
+  `,
+  backstitch: [
+    [5.4, 7.6, 5.4, 4.3, 'B5200'], [5.4, 4.3, 7.5, 4.3, 'B5200'], [7.5, 4.3, 7.5, 5.6, 'B5200']
+  ],
+  knots: [[2.2, 3.2, 'E3821'], [8.8, 6.2, 'E3821']]
+});
+
+CS.registerDesign({
+  id: 'mini-acoustic-guitar',
+  title: 'Mini Acoustic Guitar',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'music', 'guitar', 'acoustic', 'strings', 'instrument'],
+  legend: { T: '738', H: '437', B: '435', d: '433', K: '310' },
+  grid: `
+    ....dKd....
+    .....K.....
+    .....K.....
+    ...BBKBB...
+    ..BTTKTTB..
+    ...BTTTB...
+    ..BTTKTTB..
+    .BTTTTTTTB.
+    .BTTKKKTTB.
+    .BHTTTTTHB.
+    ..BHHHHHB..
+    ...BBBBB...
+  `,
+  backstitch: [
+    [5.2, 0.8, 5.2, 8.3, '415'], [5.8, 0.8, 5.8, 8.3, 'E168'],
+    [4.1, 8.4, 6.9, 8.4, '739']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-vinyl-record',
+  title: 'Mini Vinyl Record',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'music', 'vinyl', 'record', 'album', 'retro'],
+  legend: { K: '310', k: '3799', g: '414', s: '318', L: '666', R: '321', Y: 'E3821', W: '3865' },
+  grid: `
+    ...kKKKk...
+    ..KkgKKKK..
+    .KgsKKKKKK.
+    KgsKKKKKKKk
+    KgKKLRRKKKk
+    KKKKRWRKKKk
+    KKKKYYRKKgk
+    kKKKKKKKsgK
+    .KKKKKKsgK.
+    ..KKKKgkK..
+    ...kKKKk...
+  `
+});

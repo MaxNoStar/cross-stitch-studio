@@ -20,7 +20,7 @@
 
 | Aspect | Specification |
 |---|---|
-| **App deliverable** | Single self-contained offline HTML file (`CrossStitchStudio.html`, ~1.65 MB / 1,733,822 bytes) + synced GitHub Pages copy (`index.html`). |
+| **App deliverable** | Single self-contained offline HTML file (`CrossStitchStudio.html`, ~1.68 MB / 1,757,747 bytes) + synced GitHub Pages copy (`index.html`). |
 | **License** | MIT License (Copyright 2026 MaxNoStar). Vendored Three.js is MIT. |
 | **Runtime stack** | Vanilla ES6+ browser JS on global `window.CS`, HTML5 2D Canvas, WebGL via vendored `vendor/three.min.js` (**Three.js r158**, 651,651 bytes, global `THREE`). |
 | **Tooling stack** | Node.js **18+** native ESM `.mjs` scripts using Node built-ins only (`node:fs`, `node:path`, `node:child_process`, `node:url`, `node:vm`, `node:zlib`). No `package.json`, no bundler, no test runner, no linter. |
@@ -52,7 +52,7 @@
 | `src/library/registry.js` | `CS.LIBRARY`, `CS.SEASONS`, `CS.HOLIDAYS`, `CS.COLLECTIONS`, taxonomy helpers, `CS.parseGrid`, `registerDesign`/`registerGenerator`. |
 | `src/library/font.js` | `CS.FONTS` (`small` 5px, `large` 7px; 44 glyphs each) and `CS.textCells`. |
 | `src/library/generators.js` | 33 scalable procedural generators (`generate(D, opts) => CS.Pattern`). |
-| `src/library/designs/*.js` | 9 active hand-drawn pixel-design bundles (214 designs) + `_example.js` (1 template design, excluded from build). |
+| `src/library/designs/*.js` | 9 active hand-drawn pixel-design bundles (230 designs) + `_example.js` (1 template design, excluded from build). |
 | `src/editor/editor.js` | `CS.Editor`: HiDPI 2D chart editor, rulers, 17 tools, symmetry, selection/clipboard, 100-step undo/redo. |
 | `src/three/hoop3d.js` | `CS.Hoop3D`: Three.js r158 3D embroidery hoop viewer, procedural textures, custom `Orbit` controls. |
 | `src/import/photo.js` | `CS.Photo`: local photo-to-pattern converter (4× supersampling, Lab k-means++, Floyd–Steinberg dithering). |
@@ -367,17 +367,17 @@ node tools/validate-designs.mjs src/library/designs/christmas.js --png /tmp/prev
 
 ### 6.1 Registry & Counts (`src/library/registry.js`)
 
-- **`CS.LIBRARY`**: Flat array of **247** built-in items (**214** `kind: 'pixel'` + **33** `kind: 'generator'`; excludes `_example.js`'s `example-heart`).
+- **`CS.LIBRARY`**: Flat array of **263** built-in items (**230** `kind: 'pixel'` + **33** `kind: 'generator'`; excludes `_example.js`'s `example-heart`).
 - **Active pixel design files (`src/library/designs/*.js`)**:
 
 | File | Bundled | Designs | Primary Seasons / Scope |
 |---|---|---|---|
 | `christmas.js` | Yes | 36 | Holiday (Christmas) |
+| `mini-hoops.js` | Yes | 34 | Multi-season micro patterns (`mini-hoop` collection, `reach <= 13`, `< 1"` on 14ct) |
 | `holiday-everyday.js` | Yes | 32 | 22 holiday, 10 everyday |
 | `holidays-more.js` | Yes | 30 | 30 holiday (multi-holiday) |
 | `autumn-winter.js` | Yes | 28 | 14 autumn, 14 winter |
 | `spring-summer.js` | Yes | 28 | 14 spring, 14 summer |
-| `mini-hoops.js` | Yes | 18 | Multi-season micro patterns (`mini-hoop` collection, `reach <= 13`, `< 1"` on 14ct) |
 | `jewelry.js` | Yes | 14 | Everyday (`jewelry`/`wearable` collection) |
 | `music.js` | Yes | 14 | 13 everyday, 1 spring (`music` collection) |
 | `tulips-roses.js` | Yes | 14 | 6 spring, 7 everyday, 1 summer (`flowers` collection) |
