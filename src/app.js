@@ -57,7 +57,9 @@
   const fabricItems = () => CS.FABRICS.map(f => [f.id, f.name]);
   const fcolorItems = () => CS.FABRIC_COLORS.map(c => [c.id, c.name]);
   const minHoop = (w, hh, fabricId) => CS.HOOPS.find(n => CS.fitsHoop(w, hh, n, fabricId));
+  const minHoopReach = (reach, fabricId) => CS.HOOPS.find(n => CS.fitsHoopReach(reach, n, fabricId));
   const inscribed = (hoop, fabricId) => Math.floor(CS.hoopCapacity(hoop, fabricId) / Math.SQRT2);
+  const fmtIn = v => v < 2 ? v.toFixed(2) : v.toFixed(1);
 
   /* ---------------- 3D hoop (one shared WebGL view) ---------------- */
   let hoop3d = null, hoopFailed = false;
@@ -169,7 +171,9 @@
   function filterLibrary() {
     let shown = 0;
     const cap = CS.hoopCapacity(prefs.hoop, prefs.fabricId);
-    $('#lib-capacity').textContent = `A ${prefs.hoop}" hoop on ${CS.getFabric(prefs.fabricId).name} holds a design up to about ${cap} stitches across (corner to corner), leaving a ½" margin.`;
+    const m = CS.hoopMargin(prefs.hoop);
+    const mTxt = m === 0.5 ? '½"' : m === 0.125 ? '⅛"' : m.toFixed(2) + '"';
+    $('#lib-capacity').textContent = `A ${prefs.hoop}" hoop on ${CS.getFabric(prefs.fabricId).name} holds a design up to about ${cap} stitches across, leaving a ${mTxt} margin.`;
     cards.forEach(card => {
       const d = card._design;
       let ok = lib.season === 'all' || d.season === lib.season;
@@ -178,8 +182,8 @@
       if (ok && lib.q) ok = (d.title + ' ' + (d.tags || []).join(' ') + ' ' + d.season + ' ' + seasonLabel(d.season) + ' ' + cardLabel(d)).toLowerCase().includes(lib.q);
       const fi = card.querySelector('.fitinfo');
       if (d.kind === 'pixel') {
-        const fits = CS.fitsHoop(d.width, d.height, prefs.hoop, prefs.fabricId);
-        const mh = minHoop(d.width, d.height, prefs.fabricId);
+        const fits = CS.fitsHoopReach(d.reach, prefs.hoop, prefs.fabricId);
+        const mh = minHoopReach(d.reach, prefs.fabricId);
         fi.innerHTML = fits ? `${d.width}×${d.height}` : `<span class="tag nofit">needs ${mh ? mh + '"' : 'finer fabric'}</span>`;
         if (lib.fitOnly && !fits) ok = false;
       } else fi.textContent = 'fits any hoop';
@@ -208,7 +212,7 @@
     const words = st.words ? CS.textCells(st.words.toUpperCase(), 'small', 1) : null;
     const blockW = Math.max(p.width, words ? words.width : 0), blockH = p.height + (words ? words.height + 3 : 0);
     let W, H;
-    if (st.ring) { W = H = Math.max(CS.hoopCapacity(st.hoop, st.fabricId), Math.ceil(Math.hypot(blockW, blockH)) + 6); if (W % 2 !== blockW % 2) W = H = W + 1; }
+    if (st.ring) { const span = words ? Math.hypot(blockW, blockH) : d.reach * st.scale; W = H = Math.max(CS.hoopCapacity(st.hoop, st.fabricId), Math.ceil(span) + (st.hoop < 3 ? 3 : 6)); if (W % 2 !== blockW % 2) W = H = W + 1; }
     else { W = blockW + 2; H = blockH + 2; }
     const out = new CS.Pattern(W, H, Object.assign({ title: d.title, source: d.id }, base));
     out.palette = p.palette.map(e => Object.assign({}, e));
@@ -248,6 +252,7 @@
         <span class="tag ${d.season}">${esc(cardLabel(d))}</span>
         ${d.note ? `<p class="hint">${esc(d.note)}</p>` : ''}
         ${d.kind === 'pixel' && (d.tags || []).includes('wearable') ? `<p class="hint">Tiny pattern for jewelry: about ${(d.width / 18).toFixed(2)}&Prime; &times; ${(d.height / 18).toFixed(2)}&Prime; on 18-count Aida (${(d.width / 14).toFixed(2)}&Prime; &times; ${(d.height / 14).toFixed(2)}&Prime; on 14-count). Stitch it on a scrap in a small hoop, then trim it and set it into a pendant tray, earring blank or brooch.</p>` : ''}
+        ${d.kind === 'pixel' && (d.tags || []).includes('mini-hoop') ? `<p class="hint">Mini-hoop pattern for a 1.2&Prime; (30 mm) hoop: about ${(d.width / 14).toFixed(2)}&Prime; &times; ${(d.height / 14).toFixed(2)}&Prime; on 14-count Aida (${(d.width / 18).toFixed(2)}&Prime; &times; ${(d.height / 18).toFixed(2)}&Prime; on 18-count), keeping the stitched area under 1&Prime; across.</p>` : ''}
         <div style="height:12px"></div>
         <div class="row2"><label class="field">Hoop <select class="input" id="dt-hoop"></select></label>
           <label class="field">Fabric color <select class="input" id="dt-fcolor"></select></label></div>
@@ -280,21 +285,22 @@
     let pat = null;
     const refresh = () => {
       if (d.kind === 'pixel') {
-        let maxS = 1; while (CS.fitsHoop(d.width * (maxS + 1), d.height * (maxS + 1), st.hoop, st.fabricId) && maxS < 8) maxS++;
+        let maxS = 1; while (CS.fitsHoopReach(d.reach * (maxS + 1), st.hoop, st.fabricId) && maxS < 8) maxS++;
         if (st.scale > maxS) st.scale = maxS;
         fillSelect($('#dt-scale'), Array.from({ length: maxS }, (_, i) => [i + 1, i === 0 ? `Original (${d.width}×${d.height} stitches)` : `${i + 1}× bigger (${d.width * (i + 1)}×${d.height * (i + 1)})`]), st.scale);
       }
       pat = makeLibPattern(d, st);
-      const fits = CS.fitsHoop(pat.width, pat.height, st.hoop, st.fabricId) || d.kind === 'generator' || st.ring;
-      const mh = minHoop(pat.width, pat.height, st.fabricId);
+      const reach = stitchReach(pat);
+      const fits = CS.fitsHoopReach(reach, st.hoop, st.fabricId) || d.kind === 'generator' || st.ring;
+      const mh = minHoopReach(reach, st.fabricId);
       const fin = pat.finishedSize(), stats = pat.stats();
       const used = stats.filter(e => e.total || e.lines || e.knots);
       $('#dt-warn').innerHTML = fits ? '' : `<div class="warn">This design is bigger than a ${st.hoop}" hoop on this fabric. ${mh ? `Try a ${mh}" hoop` : 'Try a bigger hoop'} or a finer (higher count) fabric.</div>`;
-      const small = d.kind === 'pixel' && fits && Math.hypot(pat.width, pat.height) < CS.hoopCapacity(st.hoop, st.fabricId) * 0.45;
+      const small = d.kind === 'pixel' && fits && reach < CS.hoopCapacity(st.hoop, st.fabricId) * 0.45;
       if (small) $('#dt-warn').innerHTML = `<p class="hint">This design looks small in a ${st.hoop}" hoop. Try a bigger size, a smaller hoop, or add a ring.</p>`;
       $('#dt-table').innerHTML = `
         <tr><td>Design size</td><td>${pat.width} × ${pat.height} stitches</td></tr>
-        <tr><td>Finished size</td><td>${fin.w.toFixed(1)}" × ${fin.h.toFixed(1)}" (${(fin.w * 2.54).toFixed(1)} × ${(fin.h * 2.54).toFixed(1)} cm)</td></tr>
+        <tr><td>Finished size</td><td>${fmtIn(fin.w)}" × ${fmtIn(fin.h)}" (${(fin.w * 2.54).toFixed(1)} × ${(fin.h * 2.54).toFixed(1)} cm)</td></tr>
         <tr><td>Stitches</td><td>${stats.reduce((a, e) => a + e.total, 0).toLocaleString()}</td></tr>
         <tr><td>Threads</td><td>${used.length} DMC colors</td></tr>
         <tr><td>Chart pages</td><td>${CS.Print.pageCount(pat)}</td></tr>`;
@@ -563,8 +569,8 @@
     const p = editor.pattern; if (!p) return;
     const cap = CS.hoopCapacity(p.hoop, p.fabricId), b = p.bounds();
     const diag = b ? stitchReach(p) : 0;
-    $('#d-fit-info').innerHTML = !b ? `This hoop holds about ${cap} stitches corner to corner.` :
-      diag <= cap + 0.5 ? `The stitched area fits this hoop (${Math.round(diag)} of ${cap} stitches corner to corner).` :
+    $('#d-fit-info').innerHTML = !b ? `This hoop holds about ${cap} stitches across.` :
+      diag <= cap + 0.5 ? `The stitched area fits this hoop (${Math.round(diag)} of ${cap} stitches across).` :
         `<span class="warn">The stitches reach past the hoop's working area. Choose a bigger hoop or a finer fabric.</span>`;
   }
   function updateStatus(hover) {
@@ -572,7 +578,7 @@
     const f = CS.getFabric(p.fabricId), fin = p.finishedSize();
     const n = statsCache ? statsCache.reduce((a, e) => a + e.total, 0) : p.stitchCount();
     $('#d-status').innerHTML = `<span><b>${p.width} × ${p.height}</b> grid</span><span><b>${n.toLocaleString()}</b> stitches</span><span><b>${p.palette.length}</b> threads</span>
-      <span>Finished <b>${fin.w.toFixed(1)}" × ${fin.h.toFixed(1)}"</b> on ${esc(f.name)}</span>` + (hover ? `<span>Column <b>${hover.x + 1}</b>, row <b>${hover.y + 1}</b></span>` : '');
+      <span>Finished <b>${fmtIn(fin.w)}" × ${fmtIn(fin.h)}"</b> on ${esc(f.name)}</span>` + (hover ? `<span>Column <b>${hover.x + 1}</b>, row <b>${hover.y + 1}</b></span>` : '');
   }
   let hoverPos = null;
   editor.on('hover', g => { hoverPos = g && editor.pattern && editor.pattern.inside(g.x, g.y) ? g : null; updateStatus(hoverPos); });
@@ -955,8 +961,8 @@
     });
     ph.result = p;
     drawPhotoResult();
-    const st = p.stats(), fin = p.finishedSize(), fits = CS.fitsHoop(p.width, p.height, p.hoop, p.fabricId);
-    $('#ph-stats').innerHTML = `<b>${p.width} × ${p.height}</b> stitches &middot; <b>${st.reduce((a, e) => a + e.total, 0).toLocaleString()}</b> stitches &middot; <b>${p.palette.length}</b> DMC colors &middot; ${fin.w.toFixed(1)}" × ${fin.h.toFixed(1)}" finished` +
+    const st = p.stats(), fin = p.finishedSize(), fits = CS.fitsHoopReach(stitchReach(p), p.hoop, p.fabricId);
+    $('#ph-stats').innerHTML = `<b>${p.width} × ${p.height}</b> stitches &middot; <b>${st.reduce((a, e) => a + e.total, 0).toLocaleString()}</b> stitches &middot; <b>${p.palette.length}</b> DMC colors &middot; ${fmtIn(fin.w)}" × ${fmtIn(fin.h)}" finished` +
       (fits ? '' : ` &middot; <span class="warn">bigger than a ${p.hoop}" hoop</span>`) + ` <small>(${Math.round(performance.now() - t0)} ms)</small>`;
     $('#ph-palette').innerHTML = st.filter(e => e.total).sort((a, b) => b.total - a.total).map(e => `<span class="pc"><i style="background:${p.colorHex(e.ci)}"></i>${esc(p.palette[e.ci - 1].dmc)} <span class="hint">${e.total}</span></span>`).join('');
     $('#ph-open').disabled = false;

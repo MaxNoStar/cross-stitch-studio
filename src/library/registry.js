@@ -49,6 +49,7 @@ window.CS = window.CS || {};
 
   // Themed collections that cut across seasons (shown as their own chip row in the Library).
   CS.COLLECTIONS = [
+    { id: 'mini', label: 'Mini Hoops (1.2")', tags: ['mini-hoop'] },
     { id: 'music', label: 'Music & Violin', tags: ['music', 'violin'] },
     { id: 'flowers', label: 'Tulips & Roses', tags: ['tulip', 'tulips', 'rose', 'roses'] },
     { id: 'jewelry', label: 'Jewelry', tags: ['jewelry', 'wearable'] },
@@ -65,6 +66,24 @@ window.CS = window.CS || {};
     return rows.map(r => r.slice(indent));
   };
 
+  /* Widest stitched span (diameter in stitches) through a pixel design's center */
+  CS.designReach = function (d) {
+    const cx = d.width / 2, cy = d.height / 2;
+    let m = 0;
+    const cell = (x, y) => {
+      const dx = Math.max(Math.abs(x - cx), Math.abs(x + 1 - cx));
+      const dy = Math.max(Math.abs(y - cy), Math.abs(y + 1 - cy));
+      const r2 = dx * dx + dy * dy;
+      if (r2 > m) m = r2;
+    };
+    d.rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') cell(x, y); });
+    (d.backstitch || []).forEach(b => {
+      m = Math.max(m, (b[0] - cx) ** 2 + (b[1] - cy) ** 2, (b[2] - cx) ** 2 + (b[3] - cy) ** 2);
+    });
+    (d.knots || []).forEach(k => { m = Math.max(m, (k[0] - cx) ** 2 + (k[1] - cy) ** 2); });
+    return m ? 2 * Math.sqrt(m) : Math.hypot(d.width, d.height);
+  };
+
   CS.registerDesign = function (d) {
     d.kind = 'pixel';
     d.rows = CS.parseGrid(d.grid);
@@ -72,6 +91,7 @@ window.CS = window.CS || {};
     d.height = d.rows.length;
     d.backstitch = d.backstitch || [];
     d.knots = d.knots || [];
+    d.reach = CS.designReach(d);
     CS.LIBRARY.push(d);
   };
 

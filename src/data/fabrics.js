@@ -40,20 +40,26 @@ window.CS = window.CS || {};
   ];
   CS.getFabricColor = id => CS.FABRIC_COLORS.find(f => f.id === id) || CS.FABRIC_COLORS[0];
 
-  // Embroidery hoop inner diameters in inches
-  CS.HOOPS = [3, 4, 5, 6, 7, 8, 9, 10, 12, 14];
-  CS.HOOP_MARGIN_IN = 0.5; // stitch-free margin inside the hoop on each side
+  // Embroidery hoop inner diameters in inches (1.2" = 30 mm mini pendant hoop)
+  CS.HOOPS = [1.2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14];
+  CS.HOOP_MARGIN_IN = 0.5; // stitch-free margin inside standard hoops (3"+) on each side
+  CS.hoopMargin = function (hoopIn) {
+    return hoopIn < 3 ? 0.125 : CS.HOOP_MARGIN_IN;
+  };
 
-  /* Largest square-ish design (stitches) that fits in a hoop's circle */
+  /* Usable stitching diameter (stitches) inside a hoop's circle */
   CS.hoopCapacity = function (hoopIn, fabricId) {
     const f = CS.getFabric(fabricId);
-    const usable = Math.max(1, hoopIn - CS.HOOP_MARGIN_IN * 2);
+    const usable = Math.max(0.25, hoopIn - CS.hoopMargin(hoopIn) * 2);
     return Math.floor(usable * f.spi);
+  };
+  /* Does a circular stitched reach (diameter in stitches) fit inside the hoop? */
+  CS.fitsHoopReach = function (reach, hoopIn, fabricId) {
+    return reach <= CS.hoopCapacity(hoopIn, fabricId) + 0.5;
   };
   /* Does a w x h design fit inside the hoop circle? (rectangle inscribed in circle) */
   CS.fitsHoop = function (w, h, hoopIn, fabricId) {
-    const d = CS.hoopCapacity(hoopIn, fabricId);
-    return Math.sqrt(w * w + h * h) <= d + 0.5;
+    return CS.fitsHoopReach(Math.sqrt(w * w + h * h), hoopIn, fabricId);
   };
   CS.STRAND_LENGTH_SKEIN_CM = 800; // 8 m skein, 6 strands
 })();

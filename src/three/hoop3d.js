@@ -103,6 +103,7 @@ window.CS = window.CS || {};
       Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 60 });
       key.shadow.bias = -0.0005;
       this.scene.add(key);
+      this.keyLight = key;
       const rim = new THREE.DirectionalLight(0xffe7c4, 0.6); rim.position.set(8, -3, -10); this.scene.add(rim);
       const fill = new THREE.DirectionalLight(0xdfe8ff, 0.35); fill.position.set(10, 2, 6); this.scene.add(fill);
 
@@ -142,8 +143,11 @@ window.CS = window.CS || {};
     }
     resetView() {
       const R = this.hoopIn / 2 || 3;
+      const s = Math.min(1, (this.hoopIn || 6) / 3);
+      this.camera.near = Math.min(0.1, R * 0.08);
+      this.camera.updateProjectionMatrix();
       this.controls.theta = 0; this.controls.phi = Math.PI / 2 - 0.12;
-      this.controls.radius = R * 4.4 + 3; this.controls.target.set(0, 0, 0);
+      this.controls.radius = R * 4.4 + 3 * (0.72 + 0.28 * s); this.controls.target.set(0, 0.22 * (1 - s), 0);
       this.controls.minR = R * 0.6; this.controls.maxR = R * 14;
       this.controls.update();
     }
@@ -153,7 +157,8 @@ window.CS = window.CS || {};
     _buildHoop(hoopIn) {
       // clear
       while (this.group.children.length) { const o = this.group.children.pop(); o.traverse && o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
-      const R = hoopIn / 2, thick = 0.13 + hoopIn * 0.006, height = 0.32 + hoopIn * 0.012;
+      const s = Math.min(1, hoopIn / 3), ringScale = 0.55 + 0.45 * s, hw = 0.35 + 0.65 * s;
+      const R = hoopIn / 2, thick = (0.13 + hoopIn * 0.006) * ringScale, height = (0.32 + hoopIn * 0.012) * ringScale;
       this.R = R; this.thick = thick; this.height = height;
       const woodMat = new THREE.MeshStandardMaterial({ map: this.wood, color: 0xffffff, roughness: 0.62, metalness: 0.0 });
       woodMat.map.repeat.set(Math.max(2, Math.round(hoopIn)), 1);
@@ -172,41 +177,41 @@ window.CS = window.CS || {};
         return m;
       };
       const inner = ring(R, thick, height);
-      const gap = 0.035;
+      const gap = 0.035 * ringScale;
       const outerIn = R + thick + gap;
       const outer = ring(outerIn, thick, height * 1.02);
       this.group.add(inner, outer);
       // clamp tabs + screw at the top of the outer ring
-      const tabW = 0.22 + hoopIn * 0.008, tabH = 0.5 + hoopIn * 0.01, tabD = height * 1.02;
+      const tabW = (0.22 + hoopIn * 0.008) * hw, tabH = (0.5 + hoopIn * 0.01) * hw, tabD = height * 1.02;
       const tabGeo = new THREE.BoxGeometry(tabW, tabH, tabD);
-      const yTop = outerIn + thick * 0.5 + tabH / 2 - 0.08;
-      [-1, 1].forEach(s => {
+      const yTop = outerIn + thick * 0.5 + tabH / 2 - 0.08 * hw;
+      [-1, 1].forEach(side => {
         const tab = new THREE.Mesh(tabGeo, woodMat);
-        tab.position.set(s * (tabW / 2 + 0.03), yTop, 0); tab.castShadow = true; this.group.add(tab);
+        tab.position.set(side * (tabW / 2 + 0.03 * hw), yTop, 0); tab.castShadow = true; this.group.add(tab);
       });
       const brass = new THREE.MeshStandardMaterial({ color: 0xC9A045, metalness: 0.9, roughness: 0.3 });
-      const screwLen = tabW * 2 + 0.5;
-      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, screwLen, 16), brass);
-      screw.rotation.z = Math.PI / 2; screw.position.set(0.1, yTop + tabH * 0.12, 0); this.group.add(screw);
-      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 24), brass);
-      head.rotation.z = Math.PI / 2; head.position.set(0.1 + screwLen / 2 + 0.06, yTop + tabH * 0.12, 0); head.castShadow = true; this.group.add(head);
-      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 6), brass);
-      nut.rotation.z = Math.PI / 2; nut.position.set(-(tabW + 0.12), yTop + tabH * 0.12, 0); this.group.add(nut);
+      const screwLen = tabW * 2 + 0.5 * hw;
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * hw, 0.045 * hw, screwLen, 16), brass);
+      screw.rotation.z = Math.PI / 2; screw.position.set(0.1 * hw, yTop + tabH * 0.12, 0); this.group.add(screw);
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * hw, 0.16 * hw, 0.16 * hw, 24), brass);
+      head.rotation.z = Math.PI / 2; head.position.set(0.1 * hw + screwLen / 2 + 0.06 * hw, yTop + tabH * 0.12, 0); head.castShadow = true; this.group.add(head);
+      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * hw, 0.09 * hw, 0.08 * hw, 6), brass);
+      nut.rotation.z = Math.PI / 2; nut.position.set(-(tabW + 0.12 * hw), yTop + tabH * 0.12, 0); this.group.add(nut);
       // ribbon loop for hanging
       const ry = yTop + tabH / 2;
       const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.05, ry - 0.05, 0), new THREE.Vector3(-0.35, ry + 0.6, -0.05), new THREE.Vector3(0, ry + 1.05, -0.08),
-        new THREE.Vector3(0.35, ry + 0.6, -0.05), new THREE.Vector3(0.05, ry - 0.05, 0)]);
-      const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.035, 8, false), new THREE.MeshStandardMaterial({ color: this.ribbonColor || 0xB33B4B, roughness: 0.5 }));
+        new THREE.Vector3(-0.05 * hw, ry - 0.05 * hw, 0), new THREE.Vector3(-0.35 * hw, ry + 0.6 * hw, -0.05 * hw), new THREE.Vector3(0, ry + 1.05 * hw, -0.08 * hw),
+        new THREE.Vector3(0.35 * hw, ry + 0.6 * hw, -0.05 * hw), new THREE.Vector3(0.05 * hw, ry - 0.05 * hw, 0)]);
+      const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.035 * hw, 8, false), new THREE.MeshStandardMaterial({ color: this.ribbonColor || 0xB33B4B, roughness: 0.5 }));
       ribbon.castShadow = true; ribbon.scale.set(1, 1, 1); this.group.add(ribbon);
       this.ribbon = ribbon;
       // fabric sheet
-      const F = hoopIn + 3.2; // fabric square size
+      const F = hoopIn + 3.2 * (0.1 + 0.9 * s); // fabric square size
       this.fabricSize = F;
       const seg = 140;
       const geo = new THREE.PlaneGeometry(F, F, seg, seg);
       const pos = geo.attributes.position;
-      const R1 = outerIn + thick + 0.02, top = height / 2;
+      const R1 = outerIn + thick + 0.02 * ringScale, top = height / 2;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x);
         let z, dy = 0;
@@ -226,7 +231,12 @@ window.CS = window.CS || {};
       const front = new THREE.Mesh(geo, this.frontMat), back = new THREE.Mesh(geo, this.backMat);
       front.receiveShadow = true; front.castShadow = true; back.receiveShadow = true;
       this.group.add(front, back);
-      this.wall.position.z = -3.2 - hoopIn * 0.15;
+      this.wall.position.z = -(3.2 * (0.35 + 0.65 * s)) - hoopIn * 0.15;
+      if (this.keyLight) {
+        const sf = Math.max(3, Math.min(12, hoopIn * 2.2));
+        Object.assign(this.keyLight.shadow.camera, { left: -sf, right: sf, top: sf, bottom: -sf });
+        this.keyLight.shadow.camera.updateProjectionMatrix();
+      }
     }
 
     setPattern(p) {

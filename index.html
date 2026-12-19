@@ -421,7 +421,7 @@ select.input { padding-right: 4px; }
           <label class="field">Fabric <select id="ph-fabric" class="input"></select></label>
         </div>
         <label class="field">Crop <select id="ph-crop" class="input"><option value="none">Whole picture</option><option value="square">Square (center)</option></select></label>
-        <label class="field">Width in stitches <span class="val" id="ph-w-val"></span><input type="range" id="ph-w" min="20" max="250" value="80"></label>
+        <label class="field">Width in stitches <span class="val" id="ph-w-val"></span><input type="range" id="ph-w" min="8" max="250" value="80"></label>
         <label class="check sm"><input type="checkbox" id="ph-autofit" checked> Fit the hoop automatically</label>
         <label class="field">Number of colors <span class="val" id="ph-k-val"></span><input type="range" id="ph-k" min="2" max="80" value="16"></label>
         <label class="field">Brightness <span class="val" id="ph-b-val"></span><input type="range" id="ph-b" min="-40" max="40" value="0"></label>
@@ -1102,20 +1102,26 @@ window.CS = window.CS || {};
   ];
   CS.getFabricColor = id => CS.FABRIC_COLORS.find(f => f.id === id) || CS.FABRIC_COLORS[0];
 
-  // Embroidery hoop inner diameters in inches
-  CS.HOOPS = [3, 4, 5, 6, 7, 8, 9, 10, 12, 14];
-  CS.HOOP_MARGIN_IN = 0.5; // stitch-free margin inside the hoop on each side
+  // Embroidery hoop inner diameters in inches (1.2" = 30 mm mini pendant hoop)
+  CS.HOOPS = [1.2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14];
+  CS.HOOP_MARGIN_IN = 0.5; // stitch-free margin inside standard hoops (3"+) on each side
+  CS.hoopMargin = function (hoopIn) {
+    return hoopIn < 3 ? 0.125 : CS.HOOP_MARGIN_IN;
+  };
 
-  /* Largest square-ish design (stitches) that fits in a hoop's circle */
+  /* Usable stitching diameter (stitches) inside a hoop's circle */
   CS.hoopCapacity = function (hoopIn, fabricId) {
     const f = CS.getFabric(fabricId);
-    const usable = Math.max(1, hoopIn - CS.HOOP_MARGIN_IN * 2);
+    const usable = Math.max(0.25, hoopIn - CS.hoopMargin(hoopIn) * 2);
     return Math.floor(usable * f.spi);
+  };
+  /* Does a circular stitched reach (diameter in stitches) fit inside the hoop? */
+  CS.fitsHoopReach = function (reach, hoopIn, fabricId) {
+    return reach <= CS.hoopCapacity(hoopIn, fabricId) + 0.5;
   };
   /* Does a w x h design fit inside the hoop circle? (rectangle inscribed in circle) */
   CS.fitsHoop = function (w, h, hoopIn, fabricId) {
-    const d = CS.hoopCapacity(hoopIn, fabricId);
-    return Math.sqrt(w * w + h * h) <= d + 0.5;
+    return CS.fitsHoopReach(Math.sqrt(w * w + h * h), hoopIn, fabricId);
   };
   CS.STRAND_LENGTH_SKEIN_CM = 800; // 8 m skein, 6 strands
 })();
@@ -1860,6 +1866,7 @@ window.CS = window.CS || {};
 
   // Themed collections that cut across seasons (shown as their own chip row in the Library).
   CS.COLLECTIONS = [
+    { id: 'mini', label: 'Mini Hoops (1.2")', tags: ['mini-hoop'] },
     { id: 'music', label: 'Music & Violin', tags: ['music', 'violin'] },
     { id: 'flowers', label: 'Tulips & Roses', tags: ['tulip', 'tulips', 'rose', 'roses'] },
     { id: 'jewelry', label: 'Jewelry', tags: ['jewelry', 'wearable'] },
@@ -1876,6 +1883,24 @@ window.CS = window.CS || {};
     return rows.map(r => r.slice(indent));
   };
 
+  /* Widest stitched span (diameter in stitches) through a pixel design's center */
+  CS.designReach = function (d) {
+    const cx = d.width / 2, cy = d.height / 2;
+    let m = 0;
+    const cell = (x, y) => {
+      const dx = Math.max(Math.abs(x - cx), Math.abs(x + 1 - cx));
+      const dy = Math.max(Math.abs(y - cy), Math.abs(y + 1 - cy));
+      const r2 = dx * dx + dy * dy;
+      if (r2 > m) m = r2;
+    };
+    d.rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') cell(x, y); });
+    (d.backstitch || []).forEach(b => {
+      m = Math.max(m, (b[0] - cx) ** 2 + (b[1] - cy) ** 2, (b[2] - cx) ** 2 + (b[3] - cy) ** 2);
+    });
+    (d.knots || []).forEach(k => { m = Math.max(m, (k[0] - cx) ** 2 + (k[1] - cy) ** 2); });
+    return m ? 2 * Math.sqrt(m) : Math.hypot(d.width, d.height);
+  };
+
   CS.registerDesign = function (d) {
     d.kind = 'pixel';
     d.rows = CS.parseGrid(d.grid);
@@ -1883,6 +1908,7 @@ window.CS = window.CS || {};
     d.height = d.rows.length;
     d.backstitch = d.backstitch || [];
     d.knots = d.knots || [];
+    d.reach = CS.designReach(d);
     CS.LIBRARY.push(d);
   };
 
@@ -16139,6 +16165,431 @@ CS.registerDesign({
 });
 
 ;
+/* ---- src/library/designs/mini-hoops.js ---- */
+/* Mini Hoop designs (1.2" / 30 mm hoops).
+   Original hand-composed micro cross-stitch patterns sized to stay strictly under 1" across
+   on 14-count Aida (circular stitch reach <= 13 stitches, <= 0.93" on 14ct) and finer fabrics. */
+
+CS.registerDesign({
+  id: 'mini-red-rose',
+  title: 'Mini Red Rose',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'rose', 'flower', 'floral', 'romantic'],
+  legend: { L: '3801', R: '321', r: '815', g: '702', G: '700', d: '890' },
+  grid: `
+    ....LRRr....
+    ...LLRRrr...
+    ..LLRrrRRr..
+    ..LRrLLrRr..
+    ..LRrRrrRr..
+    ...RRRRrr...
+    ....rrrr....
+    ..ggdGGdgg..
+    .ggG.GG.Ggg.
+    ..d..GG..d..
+    .....gG.....
+    .....GG.....
+  `,
+  backstitch: [
+    [5, 3, 6.5, 2.5, '902'], [6.5, 2.5, 7.5, 3.5, '902'], [7.5, 3.5, 7, 4.8, '902'],
+    [7, 4.8, 5, 4.8, '902'], [5, 4.8, 4.2, 3.5, '902']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-pink-tulip',
+  title: 'Mini Pink Tulip',
+  season: 'spring',
+  tags: ['mini-hoop', 'mini', 'small', 'tulip', 'flower', 'floral', 'spring'],
+  legend: { W: '3713', L: '3326', P: '899', p: '309', g: '702', G: '700', d: '890' },
+  grid: `
+    ...L.P.p...
+    ..LLLPppp..
+    ..LWPPPPP..
+    ..LWPPPpp..
+    ..LLPPPpp..
+    ...PPppp...
+    ....gGd....
+    .g..gGd..g.
+    .gG.gGd.Gg.
+    ..gGgGdGg..
+    ..gGGdGGg..
+    ....GdG....
+  `
+});
+
+CS.registerDesign({
+  id: 'mini-sunflower',
+  title: 'Mini Sunflower',
+  season: 'summer',
+  tags: ['mini-hoop', 'mini', 'small', 'sunflower', 'flower', 'summer', 'garden'],
+  legend: { Y: '743', y: '742', O: '741', b: '801', B: '3371' },
+  grid: `
+    ...Y.Y.Y...
+    .Y.YyOyY.Y.
+    ..YOOyOOY..
+    YyObbBbbOyY
+    .yObBBBbOy.
+    YObBbbbBbOY
+    .yObBBBbOy.
+    YyObbBbbOyY
+    ..YOOyOOY..
+    .Y.YyOyY.Y.
+    ...Y.Y.Y...
+  `,
+  knots: [[4.5, 4.5, '743'], [6.5, 4.5, '743'], [4.5, 6.5, '743'], [6.5, 6.5, '743']]
+});
+
+CS.registerDesign({
+  id: 'mini-daisy',
+  title: 'Mini Wild Daisy',
+  season: 'spring',
+  tags: ['mini-hoop', 'mini', 'small', 'daisy', 'flower', 'spring', 'garden'],
+  legend: { W: 'B5200', w: '415', Y: '743', y: '741', g: '702', G: '700' },
+  grid: `
+    ....W.W....
+    ..W.WwW.W..
+    .WwWWwWWwW.
+    ..wWYYYWw..
+    WwWYYyYYWwW
+    ..wWYYYWw..
+    .WwWWwWWwW.
+    ..W.wGw.W..
+    ..g..G..g..
+    ..gG.G.Gg..
+    ...gGGgG...
+    .....G.....
+  `,
+  backstitch: [
+    [4, 0, 5, 0, '318'], [6, 0, 7, 0, '318'], [2, 1, 3, 1, '318'], [8, 1, 9, 1, '318'],
+    [1, 2, 2, 1, '318'], [10, 2, 9, 1, '318'], [0, 4, 0, 5, '318'], [11, 4, 11, 5, '318'],
+    [1, 7, 2, 8, '318'], [10, 7, 9, 8, '318'], [4, 3, 7, 3, '741'], [4, 6, 7, 6, '741']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-honeybee',
+  title: 'Mini Honeybee',
+  season: 'spring',
+  tags: ['mini-hoop', 'mini', 'small', 'bee', 'honeybee', 'insect', 'spring', 'nature'],
+  legend: { W: 'B5200', b: '3756', B: '3755', Y: '743', y: '742', K: '310', k: '413' },
+  grid: `
+    ............
+    ...BB..BB...
+    ..BWWBBWWB..
+    ..bWWbbWWb..
+    ...bbBBbb...
+    ..KKYYKYYk..
+    .KkKYYKYYKy.
+    .KKKYYKYYKyK
+    ..KKyyKyyKy.
+    ....yYKyy...
+    ............
+  `,
+  backstitch: [
+    [2, 5, 1, 3.5, '310'], [3, 5, 2.5, 3, '310']
+  ],
+  knots: [[1, 3.5, '310'], [2.5, 3, '310']]
+});
+
+CS.registerDesign({
+  id: 'mini-butterfly',
+  title: 'Mini Monarch Butterfly',
+  season: 'summer',
+  tags: ['mini-hoop', 'mini', 'small', 'butterfly', 'monarch', 'insect', 'summer', 'nature'],
+  legend: { K: '310', W: 'B5200', O: '740', o: '970', Y: '742' },
+  grid: `
+    ...........
+    ..KK...KK..
+    .KWKK.KKWK.
+    KOOOK.KOOOK
+    KOYOKKKOYOK
+    KOOOKKKOOOK
+    .KKoKKKoKK.
+    .KooKKKooK.
+    .KWoKKKoWK.
+    ..KK.K.KK..
+    ...........
+  `,
+  backstitch: [
+    [5.2, 4, 4, 1.5, '310'], [5.8, 4, 7, 1.5, '310']
+  ],
+  knots: [[4, 1.5, '310'], [7, 1.5, '310']]
+});
+
+CS.registerDesign({
+  id: 'mini-strawberry',
+  title: 'Mini Strawberry',
+  season: 'summer',
+  tags: ['mini-hoop', 'mini', 'small', 'strawberry', 'fruit', 'berry', 'summer', 'kitchen'],
+  legend: { g: '702', G: '700', d: '890', L: '666', R: '321', r: '815', Y: '744' },
+  grid: `
+    .....d.....
+    ...g.G.g...
+    ..ggGGGgg..
+    .LLgGgGgRR.
+    .LYLLRRYRR.
+    .LLLRRRRrr.
+    .LRLYRYRrr.
+    ..RRRRRrr..
+    ..RRYRRrr..
+    ...RRRrr...
+    ....Rrr....
+    .....r.....
+  `
+});
+
+CS.registerDesign({
+  id: 'mini-mushroom',
+  title: 'Mini Red Toadstool',
+  season: 'autumn',
+  tags: ['mini-hoop', 'mini', 'small', 'mushroom', 'toadstool', 'woodland', 'autumn', 'nature'],
+  legend: { W: 'B5200', L: '666', R: '321', r: '815', c: '3865', C: '739', t: '738', g: '702', G: '700' },
+  grid: `
+    ....RRR....
+    ..LLWRRrr..
+    .LLLRRRRrr.
+    .LWRRWRRRr.
+    LLLRRRRRWr.
+    RRRWWrrrrrr
+    .rtttttttr.
+    ....cCC....
+    ....cCC....
+    ...ccCCt...
+    ..gcCCCtg..
+    ...gGGGg...
+  `
+});
+
+CS.registerDesign({
+  id: 'mini-autumn-leaf',
+  title: 'Mini Maple Leaf',
+  season: 'autumn',
+  tags: ['mini-hoop', 'mini', 'small', 'leaf', 'maple', 'autumn', 'fall', 'nature'],
+  legend: { Y: '742', O: '970', R: '900', r: '815', B: '433' },
+  grid: `
+    .....Y.....
+    ....YOY....
+    ...YOOOR...
+    .Y.OOORR.R.
+    .YOOOOORRr.
+    .OOOOORRRr.
+    ..OORRRRrr.
+    .OORRRRRrr.
+    ...RRRRrr..
+    .....B.....
+    .....B.....
+    ....B......
+  `,
+  backstitch: [
+    [5.5, 8.5, 5.5, 3, '433'], [5.5, 7, 3, 5, '433'], [5.5, 7, 8, 5, '433']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-snowflake',
+  title: 'Mini Ice Snowflake',
+  season: 'winter',
+  tags: ['mini-hoop', 'mini', 'small', 'snowflake', 'snow', 'winter', 'ice', 'christmas'],
+  legend: { W: 'B5200', L: '3756', B: '3755', D: '799' },
+  grid: `
+    .....B.....
+    ..L.BWB.L..
+    .LDB.B.BDL.
+    ..B.LWL.B..
+    .B.LWDWL.B.
+    BWB.DWD.BWB
+    .B.LWDWL.B.
+    ..B.LWL.B..
+    .LDB.B.BDL.
+    ..L.BWB.L..
+    .....B.....
+  `,
+  knots: [[5.5, 5.5, 'E168', 'bead']]
+});
+
+CS.registerDesign({
+  id: 'mini-christmas-tree',
+  title: 'Mini Evergreen Tree',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'christmas', 'tree', 'ornament', 'winter', 'evergreen'],
+  legend: { Y: 'E3821', l: '702', G: '699', d: '890', R: '321', O: '743', B: '433', b: '801' },
+  grid: `
+    .....Y.....
+    ....YYY....
+    ....lGd....
+    ...lGRdd...
+    ..lGOGGdd..
+    ...lGGdd...
+    ..lGRGGOd..
+    .lGGOGGGRd.
+    .lGRGGGddd.
+    ..GGdGGdd..
+    ....BBb....
+    ....BBb....
+  `,
+  knots: [[5.5, 1.5, 'E3821', 'bead']]
+});
+
+CS.registerDesign({
+  id: 'mini-holly-berries',
+  title: 'Mini Holly & Berries',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'christmas', 'holly', 'berries', 'winter', 'ornament'],
+  legend: { l: '702', G: '699', d: '890', L: '666', R: '321', r: '815' },
+  grid: `
+    ............
+    ............
+    ..lG....Gl..
+    .lGGd..dGGl.
+    lGGdGLRdGGdl
+    .dGGGRRdGGd.
+    lGGdLRRLdGGl
+    .dGGRrRrGGd.
+    ..dd.rr.dd..
+    ............
+    ............
+  `,
+  backstitch: [
+    [1, 4, 4.5, 5.5, '890'], [11, 4, 7.5, 5.5, '890']
+  ]
+});
+
+CS.registerDesign({
+  id: 'mini-pumpkin',
+  title: 'Mini Harvest Pumpkin',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'halloween', 'thanksgiving', 'autumn', 'pumpkin', 'harvest'],
+  legend: { B: '433', b: '801', g: '702', G: '700', Y: '742', O: '740', o: '970', d: '900' },
+  grid: `
+    .....bB.....
+    .....Bgg....
+    ...ooBdoG...
+    .ooOdOOdOoo.
+    oOOdOYOOdOOo
+    oOOdOYOOdOOo
+    oOOdOOOOdOOo
+    oOOdOOOOdOOo
+    .ooOdOOdOoo.
+    ..dddOOddd..
+    ............
+  `
+});
+
+CS.registerDesign({
+  id: 'mini-shamrock',
+  title: 'Mini Lucky Shamrock',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'stpatrick', 'shamrock', 'clover', 'luck', 'spring', 'irish'],
+  legend: { l: '703', g: '702', G: '700', d: '890' },
+  grid: `
+    ....l.g....
+    ...lgGgG...
+    ...lgGGG...
+    ....gGd....
+    .lg..d..gG.
+    lggG.d.GGGd
+    lgGGdddGGGd
+    .gGGGdGGGd.
+    ..dd.G.dd..
+    .....G.....
+    ....Gd.....
+    ...Gd......
+  `
+});
+
+CS.registerDesign({
+  id: 'mini-valentine-heart',
+  title: 'Mini Stitched Heart',
+  season: 'holiday',
+  tags: ['mini-hoop', 'mini', 'small', 'valentine', 'heart', 'love', 'romantic'],
+  legend: { W: 'B5200', L: '3801', R: '321', r: '815', d: '902' },
+  grid: `
+    ...........
+    ..LL...RR..
+    .LWWL.RRRR.
+    LWLLLRRRRrr
+    LLLRRRRRRrr
+    LLRRRRRRRrd
+    .RRRRRRRrd.
+    ..RRRRRrd..
+    ...RRRrd...
+    ....Rrd....
+    .....d.....
+  `
+});
+
+CS.registerDesign({
+  id: 'mini-music-note',
+  title: 'Mini Beamed Eighth Notes',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'music', 'notes', 'melody', 'musician'],
+  legend: { K: '310', k: '413', W: 'B5200', Y: 'E3821' },
+  grid: `
+    ............
+    ......KKKK..
+    ....KKKKKk..
+    ....Kkkk.K..
+    ..Y.K....K..
+    ....K....K..
+    ....K..KKK..
+    ..KKK.KWKK..
+    .KWKK.KKKk..
+    ..KKk..kk...
+    ............
+  `,
+  knots: [[2.5, 4.5, 'E3821'], [10.5, 3.5, 'E3821']]
+});
+
+CS.registerDesign({
+  id: 'mini-crescent-moon',
+  title: 'Mini Crescent Moon & Stars',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'moon', 'stars', 'celestial', 'night', 'sky'],
+  legend: { W: 'B5200', L: '744', Y: '743', y: '742', B: '336', b: '820' },
+  grid: `
+    ....bbb....
+    ..bbLLybb..
+    .bbLYbbWbb.
+    .bLYbbbbbbb
+    bbLYbbbbbWb
+    bbLYbbbbbbb
+    bbLYbbWbbbb
+    .bLYbbbbbbb
+    .bbLYybbbB.
+    ..bbLyyBBB.
+    ....BBB....
+  `,
+  knots: [[7.5, 2.5, 'E3821'], [9.5, 4.5, 'E3821'], [6.5, 6.5, 'E3821']]
+});
+
+CS.registerDesign({
+  id: 'mini-black-cat',
+  title: 'Mini Sitting Cat',
+  season: 'everyday',
+  tags: ['mini-hoop', 'mini', 'small', 'cat', 'kitten', 'pet', 'animal', 'cute', 'halloween'],
+  legend: { K: '310', k: '413', G: '702', P: '3326', R: '321', Y: 'E3821' },
+  grid: `
+    ...K...K...
+    ...KP.PK...
+    ..KKKKKKK..
+    ..KGKKKGK..
+    ..KKKPKKK..
+    ...RRYRR...
+    ..kkKKKKK..
+    ..kKKKKKK.K
+    ..kKKKKKK.K
+    ..kKKKKKKK.
+    ...kKKKKK..
+    ....kKKk...
+  `,
+  backstitch: [
+    [2.5, 4, 1, 3.6, '415'], [2.5, 4.5, 1, 4.7, '415'],
+    [8.5, 4, 10, 3.6, '415'], [8.5, 4.5, 10, 4.7, '415']
+  ]
+});
+
+;
 /* ---- src/library/designs/music.js ---- */
 /* Music designs: violins, cello, harp, notes, keys and more. Original hand-composed pixel art. */
 
@@ -20952,6 +21403,7 @@ window.CS = window.CS || {};
       Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 60 });
       key.shadow.bias = -0.0005;
       this.scene.add(key);
+      this.keyLight = key;
       const rim = new THREE.DirectionalLight(0xffe7c4, 0.6); rim.position.set(8, -3, -10); this.scene.add(rim);
       const fill = new THREE.DirectionalLight(0xdfe8ff, 0.35); fill.position.set(10, 2, 6); this.scene.add(fill);
 
@@ -20991,8 +21443,11 @@ window.CS = window.CS || {};
     }
     resetView() {
       const R = this.hoopIn / 2 || 3;
+      const s = Math.min(1, (this.hoopIn || 6) / 3);
+      this.camera.near = Math.min(0.1, R * 0.08);
+      this.camera.updateProjectionMatrix();
       this.controls.theta = 0; this.controls.phi = Math.PI / 2 - 0.12;
-      this.controls.radius = R * 4.4 + 3; this.controls.target.set(0, 0, 0);
+      this.controls.radius = R * 4.4 + 3 * (0.72 + 0.28 * s); this.controls.target.set(0, 0.22 * (1 - s), 0);
       this.controls.minR = R * 0.6; this.controls.maxR = R * 14;
       this.controls.update();
     }
@@ -21002,7 +21457,8 @@ window.CS = window.CS || {};
     _buildHoop(hoopIn) {
       // clear
       while (this.group.children.length) { const o = this.group.children.pop(); o.traverse && o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
-      const R = hoopIn / 2, thick = 0.13 + hoopIn * 0.006, height = 0.32 + hoopIn * 0.012;
+      const s = Math.min(1, hoopIn / 3), ringScale = 0.55 + 0.45 * s, hw = 0.35 + 0.65 * s;
+      const R = hoopIn / 2, thick = (0.13 + hoopIn * 0.006) * ringScale, height = (0.32 + hoopIn * 0.012) * ringScale;
       this.R = R; this.thick = thick; this.height = height;
       const woodMat = new THREE.MeshStandardMaterial({ map: this.wood, color: 0xffffff, roughness: 0.62, metalness: 0.0 });
       woodMat.map.repeat.set(Math.max(2, Math.round(hoopIn)), 1);
@@ -21021,41 +21477,41 @@ window.CS = window.CS || {};
         return m;
       };
       const inner = ring(R, thick, height);
-      const gap = 0.035;
+      const gap = 0.035 * ringScale;
       const outerIn = R + thick + gap;
       const outer = ring(outerIn, thick, height * 1.02);
       this.group.add(inner, outer);
       // clamp tabs + screw at the top of the outer ring
-      const tabW = 0.22 + hoopIn * 0.008, tabH = 0.5 + hoopIn * 0.01, tabD = height * 1.02;
+      const tabW = (0.22 + hoopIn * 0.008) * hw, tabH = (0.5 + hoopIn * 0.01) * hw, tabD = height * 1.02;
       const tabGeo = new THREE.BoxGeometry(tabW, tabH, tabD);
-      const yTop = outerIn + thick * 0.5 + tabH / 2 - 0.08;
-      [-1, 1].forEach(s => {
+      const yTop = outerIn + thick * 0.5 + tabH / 2 - 0.08 * hw;
+      [-1, 1].forEach(side => {
         const tab = new THREE.Mesh(tabGeo, woodMat);
-        tab.position.set(s * (tabW / 2 + 0.03), yTop, 0); tab.castShadow = true; this.group.add(tab);
+        tab.position.set(side * (tabW / 2 + 0.03 * hw), yTop, 0); tab.castShadow = true; this.group.add(tab);
       });
       const brass = new THREE.MeshStandardMaterial({ color: 0xC9A045, metalness: 0.9, roughness: 0.3 });
-      const screwLen = tabW * 2 + 0.5;
-      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, screwLen, 16), brass);
-      screw.rotation.z = Math.PI / 2; screw.position.set(0.1, yTop + tabH * 0.12, 0); this.group.add(screw);
-      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 24), brass);
-      head.rotation.z = Math.PI / 2; head.position.set(0.1 + screwLen / 2 + 0.06, yTop + tabH * 0.12, 0); head.castShadow = true; this.group.add(head);
-      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 6), brass);
-      nut.rotation.z = Math.PI / 2; nut.position.set(-(tabW + 0.12), yTop + tabH * 0.12, 0); this.group.add(nut);
+      const screwLen = tabW * 2 + 0.5 * hw;
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * hw, 0.045 * hw, screwLen, 16), brass);
+      screw.rotation.z = Math.PI / 2; screw.position.set(0.1 * hw, yTop + tabH * 0.12, 0); this.group.add(screw);
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * hw, 0.16 * hw, 0.16 * hw, 24), brass);
+      head.rotation.z = Math.PI / 2; head.position.set(0.1 * hw + screwLen / 2 + 0.06 * hw, yTop + tabH * 0.12, 0); head.castShadow = true; this.group.add(head);
+      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * hw, 0.09 * hw, 0.08 * hw, 6), brass);
+      nut.rotation.z = Math.PI / 2; nut.position.set(-(tabW + 0.12 * hw), yTop + tabH * 0.12, 0); this.group.add(nut);
       // ribbon loop for hanging
       const ry = yTop + tabH / 2;
       const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.05, ry - 0.05, 0), new THREE.Vector3(-0.35, ry + 0.6, -0.05), new THREE.Vector3(0, ry + 1.05, -0.08),
-        new THREE.Vector3(0.35, ry + 0.6, -0.05), new THREE.Vector3(0.05, ry - 0.05, 0)]);
-      const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.035, 8, false), new THREE.MeshStandardMaterial({ color: this.ribbonColor || 0xB33B4B, roughness: 0.5 }));
+        new THREE.Vector3(-0.05 * hw, ry - 0.05 * hw, 0), new THREE.Vector3(-0.35 * hw, ry + 0.6 * hw, -0.05 * hw), new THREE.Vector3(0, ry + 1.05 * hw, -0.08 * hw),
+        new THREE.Vector3(0.35 * hw, ry + 0.6 * hw, -0.05 * hw), new THREE.Vector3(0.05 * hw, ry - 0.05 * hw, 0)]);
+      const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.035 * hw, 8, false), new THREE.MeshStandardMaterial({ color: this.ribbonColor || 0xB33B4B, roughness: 0.5 }));
       ribbon.castShadow = true; ribbon.scale.set(1, 1, 1); this.group.add(ribbon);
       this.ribbon = ribbon;
       // fabric sheet
-      const F = hoopIn + 3.2; // fabric square size
+      const F = hoopIn + 3.2 * (0.1 + 0.9 * s); // fabric square size
       this.fabricSize = F;
       const seg = 140;
       const geo = new THREE.PlaneGeometry(F, F, seg, seg);
       const pos = geo.attributes.position;
-      const R1 = outerIn + thick + 0.02, top = height / 2;
+      const R1 = outerIn + thick + 0.02 * ringScale, top = height / 2;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x);
         let z, dy = 0;
@@ -21075,7 +21531,12 @@ window.CS = window.CS || {};
       const front = new THREE.Mesh(geo, this.frontMat), back = new THREE.Mesh(geo, this.backMat);
       front.receiveShadow = true; front.castShadow = true; back.receiveShadow = true;
       this.group.add(front, back);
-      this.wall.position.z = -3.2 - hoopIn * 0.15;
+      this.wall.position.z = -(3.2 * (0.35 + 0.65 * s)) - hoopIn * 0.15;
+      if (this.keyLight) {
+        const sf = Math.max(3, Math.min(12, hoopIn * 2.2));
+        Object.assign(this.keyLight.shadow.camera, { left: -sf, right: sf, top: sf, bottom: -sf });
+        this.keyLight.shadow.camera.updateProjectionMatrix();
+      }
     }
 
     setPattern(p) {
@@ -21466,7 +21927,8 @@ window.CS = window.CS || {};
     const pg = el('section', 'pp pp-cover');
     const f = CS.getFabric(p.fabricId), fc = CS.getFabricColor(p.fabricColor);
     const fin = p.finishedSize();
-    const cut = { w: Math.max(fin.w + 6, p.hoop + 4), h: Math.max(fin.h + 6, p.hoop + 4) };
+    const fmtIn = v => v < 2 ? v.toFixed(2) : v.toFixed(1);
+    const cut = p.hoop < 3 ? { w: Math.max(fin.w + 3, p.hoop + 3), h: Math.max(fin.h + 3, p.hoop + 3) } : { w: Math.max(fin.w + 6, p.hoop + 4), h: Math.max(fin.h + 6, p.hoop + 4) };
     pg.appendChild(el('h1', null, esc(p.title || 'Untitled')));
     pg.appendChild(el('div', 'pp-brand', 'Cross Stitch Studio pattern'));
     // preview
@@ -21481,7 +21943,7 @@ window.CS = window.CS || {};
     const rows = [
       ['Design size', `${p.width} × ${p.height} stitches`],
       ['Fabric', `${f.name}, ${fc.name}`],
-      ['Finished size', `${fin.w.toFixed(1)}" × ${fin.h.toFixed(1)}"  (${(fin.w * 2.54).toFixed(1)} × ${(fin.h * 2.54).toFixed(1)} cm)`],
+      ['Finished size', `${fmtIn(fin.w)}" × ${fmtIn(fin.h)}"  (${(fin.w * 2.54).toFixed(1)} × ${(fin.h * 2.54).toFixed(1)} cm)`],
       ['Hoop', `${p.hoop}" hoop`],
       ['Cut fabric to', `at least ${Math.ceil(cut.w)}" × ${Math.ceil(cut.h)}"  (${Math.ceil(cut.w * 2.54)} × ${Math.ceil(cut.h * 2.54)} cm)`],
       ['Stitches', `${stitches.toLocaleString()} stitches, ${colors} colors`],
@@ -21657,7 +22119,9 @@ window.CS = window.CS || {};
   const fabricItems = () => CS.FABRICS.map(f => [f.id, f.name]);
   const fcolorItems = () => CS.FABRIC_COLORS.map(c => [c.id, c.name]);
   const minHoop = (w, hh, fabricId) => CS.HOOPS.find(n => CS.fitsHoop(w, hh, n, fabricId));
+  const minHoopReach = (reach, fabricId) => CS.HOOPS.find(n => CS.fitsHoopReach(reach, n, fabricId));
   const inscribed = (hoop, fabricId) => Math.floor(CS.hoopCapacity(hoop, fabricId) / Math.SQRT2);
+  const fmtIn = v => v < 2 ? v.toFixed(2) : v.toFixed(1);
 
   /* ---------------- 3D hoop (one shared WebGL view) ---------------- */
   let hoop3d = null, hoopFailed = false;
@@ -21769,7 +22233,9 @@ window.CS = window.CS || {};
   function filterLibrary() {
     let shown = 0;
     const cap = CS.hoopCapacity(prefs.hoop, prefs.fabricId);
-    $('#lib-capacity').textContent = `A ${prefs.hoop}" hoop on ${CS.getFabric(prefs.fabricId).name} holds a design up to about ${cap} stitches across (corner to corner), leaving a ½" margin.`;
+    const m = CS.hoopMargin(prefs.hoop);
+    const mTxt = m === 0.5 ? '½"' : m === 0.125 ? '⅛"' : m.toFixed(2) + '"';
+    $('#lib-capacity').textContent = `A ${prefs.hoop}" hoop on ${CS.getFabric(prefs.fabricId).name} holds a design up to about ${cap} stitches across, leaving a ${mTxt} margin.`;
     cards.forEach(card => {
       const d = card._design;
       let ok = lib.season === 'all' || d.season === lib.season;
@@ -21778,8 +22244,8 @@ window.CS = window.CS || {};
       if (ok && lib.q) ok = (d.title + ' ' + (d.tags || []).join(' ') + ' ' + d.season + ' ' + seasonLabel(d.season) + ' ' + cardLabel(d)).toLowerCase().includes(lib.q);
       const fi = card.querySelector('.fitinfo');
       if (d.kind === 'pixel') {
-        const fits = CS.fitsHoop(d.width, d.height, prefs.hoop, prefs.fabricId);
-        const mh = minHoop(d.width, d.height, prefs.fabricId);
+        const fits = CS.fitsHoopReach(d.reach, prefs.hoop, prefs.fabricId);
+        const mh = minHoopReach(d.reach, prefs.fabricId);
         fi.innerHTML = fits ? `${d.width}×${d.height}` : `<span class="tag nofit">needs ${mh ? mh + '"' : 'finer fabric'}</span>`;
         if (lib.fitOnly && !fits) ok = false;
       } else fi.textContent = 'fits any hoop';
@@ -21808,7 +22274,7 @@ window.CS = window.CS || {};
     const words = st.words ? CS.textCells(st.words.toUpperCase(), 'small', 1) : null;
     const blockW = Math.max(p.width, words ? words.width : 0), blockH = p.height + (words ? words.height + 3 : 0);
     let W, H;
-    if (st.ring) { W = H = Math.max(CS.hoopCapacity(st.hoop, st.fabricId), Math.ceil(Math.hypot(blockW, blockH)) + 6); if (W % 2 !== blockW % 2) W = H = W + 1; }
+    if (st.ring) { const span = words ? Math.hypot(blockW, blockH) : d.reach * st.scale; W = H = Math.max(CS.hoopCapacity(st.hoop, st.fabricId), Math.ceil(span) + (st.hoop < 3 ? 3 : 6)); if (W % 2 !== blockW % 2) W = H = W + 1; }
     else { W = blockW + 2; H = blockH + 2; }
     const out = new CS.Pattern(W, H, Object.assign({ title: d.title, source: d.id }, base));
     out.palette = p.palette.map(e => Object.assign({}, e));
@@ -21848,6 +22314,7 @@ window.CS = window.CS || {};
         <span class="tag ${d.season}">${esc(cardLabel(d))}</span>
         ${d.note ? `<p class="hint">${esc(d.note)}</p>` : ''}
         ${d.kind === 'pixel' && (d.tags || []).includes('wearable') ? `<p class="hint">Tiny pattern for jewelry: about ${(d.width / 18).toFixed(2)}&Prime; &times; ${(d.height / 18).toFixed(2)}&Prime; on 18-count Aida (${(d.width / 14).toFixed(2)}&Prime; &times; ${(d.height / 14).toFixed(2)}&Prime; on 14-count). Stitch it on a scrap in a small hoop, then trim it and set it into a pendant tray, earring blank or brooch.</p>` : ''}
+        ${d.kind === 'pixel' && (d.tags || []).includes('mini-hoop') ? `<p class="hint">Mini-hoop pattern for a 1.2&Prime; (30 mm) hoop: about ${(d.width / 14).toFixed(2)}&Prime; &times; ${(d.height / 14).toFixed(2)}&Prime; on 14-count Aida (${(d.width / 18).toFixed(2)}&Prime; &times; ${(d.height / 18).toFixed(2)}&Prime; on 18-count), keeping the stitched area under 1&Prime; across.</p>` : ''}
         <div style="height:12px"></div>
         <div class="row2"><label class="field">Hoop <select class="input" id="dt-hoop"></select></label>
           <label class="field">Fabric color <select class="input" id="dt-fcolor"></select></label></div>
@@ -21880,21 +22347,22 @@ window.CS = window.CS || {};
     let pat = null;
     const refresh = () => {
       if (d.kind === 'pixel') {
-        let maxS = 1; while (CS.fitsHoop(d.width * (maxS + 1), d.height * (maxS + 1), st.hoop, st.fabricId) && maxS < 8) maxS++;
+        let maxS = 1; while (CS.fitsHoopReach(d.reach * (maxS + 1), st.hoop, st.fabricId) && maxS < 8) maxS++;
         if (st.scale > maxS) st.scale = maxS;
         fillSelect($('#dt-scale'), Array.from({ length: maxS }, (_, i) => [i + 1, i === 0 ? `Original (${d.width}×${d.height} stitches)` : `${i + 1}× bigger (${d.width * (i + 1)}×${d.height * (i + 1)})`]), st.scale);
       }
       pat = makeLibPattern(d, st);
-      const fits = CS.fitsHoop(pat.width, pat.height, st.hoop, st.fabricId) || d.kind === 'generator' || st.ring;
-      const mh = minHoop(pat.width, pat.height, st.fabricId);
+      const reach = stitchReach(pat);
+      const fits = CS.fitsHoopReach(reach, st.hoop, st.fabricId) || d.kind === 'generator' || st.ring;
+      const mh = minHoopReach(reach, st.fabricId);
       const fin = pat.finishedSize(), stats = pat.stats();
       const used = stats.filter(e => e.total || e.lines || e.knots);
       $('#dt-warn').innerHTML = fits ? '' : `<div class="warn">This design is bigger than a ${st.hoop}" hoop on this fabric. ${mh ? `Try a ${mh}" hoop` : 'Try a bigger hoop'} or a finer (higher count) fabric.</div>`;
-      const small = d.kind === 'pixel' && fits && Math.hypot(pat.width, pat.height) < CS.hoopCapacity(st.hoop, st.fabricId) * 0.45;
+      const small = d.kind === 'pixel' && fits && reach < CS.hoopCapacity(st.hoop, st.fabricId) * 0.45;
       if (small) $('#dt-warn').innerHTML = `<p class="hint">This design looks small in a ${st.hoop}" hoop. Try a bigger size, a smaller hoop, or add a ring.</p>`;
       $('#dt-table').innerHTML = `
         <tr><td>Design size</td><td>${pat.width} × ${pat.height} stitches</td></tr>
-        <tr><td>Finished size</td><td>${fin.w.toFixed(1)}" × ${fin.h.toFixed(1)}" (${(fin.w * 2.54).toFixed(1)} × ${(fin.h * 2.54).toFixed(1)} cm)</td></tr>
+        <tr><td>Finished size</td><td>${fmtIn(fin.w)}" × ${fmtIn(fin.h)}" (${(fin.w * 2.54).toFixed(1)} × ${(fin.h * 2.54).toFixed(1)} cm)</td></tr>
         <tr><td>Stitches</td><td>${stats.reduce((a, e) => a + e.total, 0).toLocaleString()}</td></tr>
         <tr><td>Threads</td><td>${used.length} DMC colors</td></tr>
         <tr><td>Chart pages</td><td>${CS.Print.pageCount(pat)}</td></tr>`;
@@ -22163,8 +22631,8 @@ window.CS = window.CS || {};
     const p = editor.pattern; if (!p) return;
     const cap = CS.hoopCapacity(p.hoop, p.fabricId), b = p.bounds();
     const diag = b ? stitchReach(p) : 0;
-    $('#d-fit-info').innerHTML = !b ? `This hoop holds about ${cap} stitches corner to corner.` :
-      diag <= cap + 0.5 ? `The stitched area fits this hoop (${Math.round(diag)} of ${cap} stitches corner to corner).` :
+    $('#d-fit-info').innerHTML = !b ? `This hoop holds about ${cap} stitches across.` :
+      diag <= cap + 0.5 ? `The stitched area fits this hoop (${Math.round(diag)} of ${cap} stitches across).` :
         `<span class="warn">The stitches reach past the hoop's working area. Choose a bigger hoop or a finer fabric.</span>`;
   }
   function updateStatus(hover) {
@@ -22172,7 +22640,7 @@ window.CS = window.CS || {};
     const f = CS.getFabric(p.fabricId), fin = p.finishedSize();
     const n = statsCache ? statsCache.reduce((a, e) => a + e.total, 0) : p.stitchCount();
     $('#d-status').innerHTML = `<span><b>${p.width} × ${p.height}</b> grid</span><span><b>${n.toLocaleString()}</b> stitches</span><span><b>${p.palette.length}</b> threads</span>
-      <span>Finished <b>${fin.w.toFixed(1)}" × ${fin.h.toFixed(1)}"</b> on ${esc(f.name)}</span>` + (hover ? `<span>Column <b>${hover.x + 1}</b>, row <b>${hover.y + 1}</b></span>` : '');
+      <span>Finished <b>${fmtIn(fin.w)}" × ${fmtIn(fin.h)}"</b> on ${esc(f.name)}</span>` + (hover ? `<span>Column <b>${hover.x + 1}</b>, row <b>${hover.y + 1}</b></span>` : '');
   }
   let hoverPos = null;
   editor.on('hover', g => { hoverPos = g && editor.pattern && editor.pattern.inside(g.x, g.y) ? g : null; updateStatus(hoverPos); });
@@ -22555,8 +23023,8 @@ window.CS = window.CS || {};
     });
     ph.result = p;
     drawPhotoResult();
-    const st = p.stats(), fin = p.finishedSize(), fits = CS.fitsHoop(p.width, p.height, p.hoop, p.fabricId);
-    $('#ph-stats').innerHTML = `<b>${p.width} × ${p.height}</b> stitches &middot; <b>${st.reduce((a, e) => a + e.total, 0).toLocaleString()}</b> stitches &middot; <b>${p.palette.length}</b> DMC colors &middot; ${fin.w.toFixed(1)}" × ${fin.h.toFixed(1)}" finished` +
+    const st = p.stats(), fin = p.finishedSize(), fits = CS.fitsHoopReach(stitchReach(p), p.hoop, p.fabricId);
+    $('#ph-stats').innerHTML = `<b>${p.width} × ${p.height}</b> stitches &middot; <b>${st.reduce((a, e) => a + e.total, 0).toLocaleString()}</b> stitches &middot; <b>${p.palette.length}</b> DMC colors &middot; ${fmtIn(fin.w)}" × ${fmtIn(fin.h)}" finished` +
       (fits ? '' : ` &middot; <span class="warn">bigger than a ${p.hoop}" hoop</span>`) + ` <small>(${Math.round(performance.now() - t0)} ms)</small>`;
     $('#ph-palette').innerHTML = st.filter(e => e.total).sort((a, b) => b.total - a.total).map(e => `<span class="pc"><i style="background:${p.colorHex(e.ci)}"></i>${esc(p.palette[e.ci - 1].dmc)} <span class="hint">${e.total}</span></span>`).join('');
     $('#ph-open').disabled = false;

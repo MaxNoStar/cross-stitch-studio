@@ -102,7 +102,8 @@ window.CS = window.CS || {};
     const pg = el('section', 'pp pp-cover');
     const f = CS.getFabric(p.fabricId), fc = CS.getFabricColor(p.fabricColor);
     const fin = p.finishedSize();
-    const cut = { w: Math.max(fin.w + 6, p.hoop + 4), h: Math.max(fin.h + 6, p.hoop + 4) };
+    const fmtIn = v => v < 2 ? v.toFixed(2) : v.toFixed(1);
+    const cut = p.hoop < 3 ? { w: Math.max(fin.w + 3, p.hoop + 3), h: Math.max(fin.h + 3, p.hoop + 3) } : { w: Math.max(fin.w + 6, p.hoop + 4), h: Math.max(fin.h + 6, p.hoop + 4) };
     pg.appendChild(el('h1', null, esc(p.title || 'Untitled')));
     pg.appendChild(el('div', 'pp-brand', 'Cross Stitch Studio pattern'));
     // preview
@@ -117,7 +118,7 @@ window.CS = window.CS || {};
     const rows = [
       ['Design size', `${p.width} × ${p.height} stitches`],
       ['Fabric', `${f.name}, ${fc.name}`],
-      ['Finished size', `${fin.w.toFixed(1)}" × ${fin.h.toFixed(1)}"  (${(fin.w * 2.54).toFixed(1)} × ${(fin.h * 2.54).toFixed(1)} cm)`],
+      ['Finished size', `${fmtIn(fin.w)}" × ${fmtIn(fin.h)}"  (${(fin.w * 2.54).toFixed(1)} × ${(fin.h * 2.54).toFixed(1)} cm)`],
       ['Hoop', `${p.hoop}" hoop`],
       ['Cut fabric to', `at least ${Math.ceil(cut.w)}" × ${Math.ceil(cut.h)}"  (${Math.ceil(cut.w * 2.54)} × ${Math.ceil(cut.h * 2.54)} cm)`],
       ['Stitches', `${stitches.toLocaleString()} stitches, ${colors} colors`],
